@@ -99,6 +99,10 @@ Almost every point belongs to a Modbus register. It is shown in the description 
 
 Until the first discovery is saved, the folder is named after the serial number, afterwards after the device name. Data points are created again when the folder changes. So run the discovery, select the points and choose the display name before you set up scripts or recordings.
 
+### Lost connection
+
+If the heat pump cannot be reached, `info.connection` is `false` and the adapter retries every minute. The same error is only logged once. If the heat pump refuses the login, the adapter waits until the next complete poll.
+
 ## Writing values
 
 - Numeric points only accept numbers within the limits reported by the heat pump. Empty values and booleans are rejected.
@@ -148,6 +152,14 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.6 (2027-01-01)
+
+- A single failing point no longer reports the connection as lost
+- Settings page: changes made while the discovery is running are kept
+- Settings page: harmless browser messages no longer replace the page and unsaved settings
+- Settings page: old `http://` addresses are converted to `https://`
+- Updated libraries and development tools, removed outdated configuration entries
+
 ### 0.1.5 (2027-01-01)
 
 - The Modbus register is shown in the description of each data point, the settings page links to the official NIBE list

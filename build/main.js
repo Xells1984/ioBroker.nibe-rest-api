@@ -399,7 +399,7 @@ class NibeRestApi extends utils.Adapter {
             await this.refreshSingleState(stateId);
           } catch (error) {
             this.log.debug(`Custom point poll of ${stateId} failed: ${error.message}`);
-            if (this.isConnectionError(error)) {
+            if (this.isConnectionError(error) && error.statusCode === void 0) {
               await this.reportPollError(error);
               this.scheduleNextPoll(true);
               return;

@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.5",
+        "version": "0.1.6",
         "news": {
+            "0.1.6": {
+                "en": "Bug fixes for the settings page and the connection state",
+                "de": "Fehlerkorrekturen für Einstellungsseite und Verbindungsstatus"
+            },
             "0.1.5": {
                 "en": "Security and bug fixes, Modbus register in the description of each data point, updated adapter description",
                 "de": "Sicherheits- und Fehlerkorrekturen, Modbus-Register in der Beschreibung jedes Datenpunkts, neue Adapterbeschreibung"

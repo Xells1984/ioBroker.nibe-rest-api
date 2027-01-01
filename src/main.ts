@@ -601,7 +601,11 @@ export class NibeRestApi extends utils.Adapter {
                         await this.refreshSingleState(stateId);
                     } catch (error) {
                         this.log.debug(`Custom point poll of ${stateId} failed: ${(error as Error).message}`);
-                        if (this.isConnectionError(error)) {
+                        // A status code proves that the heat pump is reachable, even if this point fails.
+                        if (
+                            this.isConnectionError(error) &&
+                            (error as Partial<ApiRequestError>).statusCode === undefined
+                        ) {
                             await this.reportPollError(error as Error);
                             this.scheduleNextPoll(true);
                             return;

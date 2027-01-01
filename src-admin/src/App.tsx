@@ -266,7 +266,7 @@ function IntervalProfileRow(props: IntervalProfileRowProps): React.JSX.Element {
 }
 
 export default class App extends GenericApp<GenericAppProps, AppState> {
-    private searchDebounceTimer: ReturnType<typeof window.setTimeout> | null = null;
+    private searchDebounceTimer: number | null = null;
 
     public constructor(props: GenericAppProps) {
         const socketPort = parseInt(window.location.port, 10) || 8081;
@@ -274,7 +274,6 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             ...props,
             adapterName: "nibe-rest-api",
             doNotLoadAllObjects: true,
-            doNotLoadACL: true,
             translations: {
                 en,
                 de,
@@ -314,7 +313,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
     }
 
     private normalizeLoadedNative(native: Record<string, unknown>): AdapterConfig {
-        const settings = native as AdapterConfig;
+        const settings = native as Partial<AdapterConfig>;
         const rawPollInterval = Number(settings.pollInterval);
         const rawWriteLockInterval = Number(settings.writeLockInterval);
         const deviceDisplayNames = (settings.deviceDisplayNames || [])
@@ -348,7 +347,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         }));
 
         return {
-            baseUrl: settings.baseUrl || "",
+            // The adapter only supports https
+            baseUrl: String(settings.baseUrl || "").replace(/^http:/i, "https:"),
             username: settings.username || "",
             password: settings.password || "",
             basicAuth: settings.basicAuth || "",
@@ -533,6 +533,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         deviceId: string;
         deviceName: string;
         configuredDisplayName: string;
+        enabled: boolean;
     }> {
         const native = this.getNative();
         const configuredIds = native.deviceIds
@@ -830,8 +831,10 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 throw new Error(I18n.t("No points discovered yet"));
             }
 
+            // Use the current settings, they may have been changed while the discovery was running.
+            const currentCatalog = this.getNative().discoveredPointCatalog || [];
             const previousAssignments = new Map(
-                (native.discoveredPointCatalog || []).map(entry => [
+                currentCatalog.map(entry => [
                     getPointKey(entry),
                     {
                         enabled: entry.enabled !== false,
@@ -853,7 +856,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             // Keep enabled points that are missing in the response. Otherwise an incomplete response would delete
             // their data points including the recording settings when saving.
             const receivedKeys = new Set(catalog.map(entry => getPointKey(entry)));
-            const missingEntries = (native.discoveredPointCatalog || []).filter(
+            const missingEntries = currentCatalog.filter(
                 entry => entry.enabled !== false && !receivedKeys.has(getPointKey(entry)),
             );
 

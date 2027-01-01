@@ -27,7 +27,9 @@
         <script>
             window.showAdminBootstrapError = function (message) {
                 const root = document.getElementById("root");
-                if (!root) {
+                // Do not replace a working page (and unsaved settings) because of a later, often harmless message
+                if (!root || root.childElementCount) {
+                    console.error(message);
                     return;
                 }
                 const pre = document.createElement("pre");
