@@ -37,6 +37,7 @@ Create a backup and install the adapter again from the same custom URL. Updates 
 - **Basic auth hash:** Alternative to username and password (`username:password` encoded as Base64). Usually not required.
 - **Complete poll interval:** Interval in which all enabled points are read. Default 1800 seconds, 10 seconds to 24 hours are possible.
 - **Write lock interval:** Minimum time between two writes to the same point. Default 120 seconds, `0` disables it.
+- **Only allow writing to released points:** Protection against unwanted changes by scripts or visualizations. If enabled, only points with the option *Write release* in the list of discovered points can be changed. Aid mode and smart mode have their own release. Default: off.
 - **State update mode:** *Only on value change* updates a data point only if its value changes. *Always update* renews the timestamp with every poll.
 - **Ignore TLS certificate errors:** Required, because the heat pump uses a self-signed certificate.
 - **Fetch notifications:** Reads active alarms and provides their number and details as data points.
@@ -135,6 +136,7 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 | Login fails after an update from 0.0.3 or 0.1.0 | Enter the credentials again and save. |
 | "Certificate fingerprint does not match" | The certificate has changed, e.g. after a firmware update. Check the address, then enter the new fingerprint from the log. |
 | "Connection timeout" although address and credentials are correct | The local REST API of the heat pump may be blocked temporarily. Stop the instance for 5 minutes. If that does not help, switch the REST API off and on again in menu 7.5.15. |
+| "writing is not released" | The option "Only allow writing to released points" is enabled. Release the point in the column "Write release". |
 | "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
 | "HTTP 403" when writing | The local REST API is probably set to read-only. Check menu 7.5.15 on the heat pump. |
 | Value jumps back after writing | The heat pump did not apply it. Check if write access is enabled for the REST API. |
@@ -167,6 +169,13 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.11 (2027-01-01)
+
+- New option: only allow writing to released points
+- The serial number of the heat pump is shortened in log messages and in `info.lastError`
+- Error messages show if the certificate is checked by its fingerprint, before they contained the misleading text `tls=ignore`
+- Values rejected by the adapter itself, e.g. because of the write lock, no longer cause a request to the heat pump
 
 ### 0.1.10 (2027-01-01)
 

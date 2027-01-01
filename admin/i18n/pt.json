@@ -87,5 +87,9 @@
     "Independent community project, not affiliated with NIBE.": "Projeto comunitário independente, sem ligação à NIBE.",
     "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.": "Significado dos pontos: cada ponto de dados mostra o seu registo Modbus na descrição. Pode consultá-lo na lista oficial. A lista completa para o seu firmware está disponível através da exportação USB no menu 7.5.9 da bomba de calor.",
     "NIBE Modbus S-series (PDF, edition 2512 from 2025)": "NIBE Modbus série S (PDF, em inglês, edição 2512 de 2025)",
-    "NIBE manuals": "Manuais NIBE"
+    "NIBE manuals": "Manuais NIBE",
+    "Only allow writing to released points": "Permitir a escrita apenas em pontos autorizados",
+    "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Proteção contra alterações indesejadas por scripts ou visualizações. Autorize os pontos necessários na coluna \"Autorização de escrita\" da lista abaixo.",
+    "Also release aid mode and smart mode": "Autorizar também o modo de emergência e o modo inteligente",
+    "Write release": "Autorização de escrita"
 }

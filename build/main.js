@@ -97,6 +97,14 @@ class NibeRestApi extends utils.Adapter {
   lastWriteAttempts = /* @__PURE__ */ new Map();
   /** End of the last queued request, the heat pump must not get several requests at the same time. */
   requestQueue = Promise.resolve();
+  serialNumbers = /* @__PURE__ */ new Set();
+  /** All messages use this logger, so that logs can be shared without the serial number of the heat pump. */
+  logger = {
+    debug: (message) => this.log.debug(this.maskSerialNumbers(message)),
+    info: (message) => this.log.info(this.maskSerialNumbers(message)),
+    warn: (message) => this.log.warn(this.maskSerialNumbers(message)),
+    error: (message) => this.log.error(this.maskSerialNumbers(message))
+  };
   abortActiveRequest;
   stopping = false;
   connectionErrorCount = 0;
@@ -118,7 +126,13 @@ class NibeRestApi extends utils.Adapter {
     this.on("message", this.onMessage.bind(this));
   }
   async onReady() {
-    var _a;
+    var _a, _b, _c;
+    for (const entry of [
+      ...(_a = this.config.discoveredPointCatalog) != null ? _a : [],
+      ...(_b = this.config.deviceDisplayNames) != null ? _b : []
+    ]) {
+      this.rememberSerialNumber(entry.deviceId);
+    }
     await this.setCachedStateValue("info.connection", false, true);
     await this.setObjectNotExistsAsync("info.lastSync", {
       type: "state",
@@ -142,13 +156,13 @@ class NibeRestApi extends utils.Adapter {
       },
       native: {}
     });
-    if (!((_a = this.config.baseUrl) == null ? void 0 : _a.trim())) {
-      this.log.error("Missing base URL. Please configure the adapter first.");
+    if (!((_c = this.config.baseUrl) == null ? void 0 : _c.trim())) {
+      this.logger.error("Missing base URL. Please configure the adapter first.");
       await this.setCachedStateValue("info.lastError", "Missing base URL", true);
       return;
     }
     if (!this.getAuthorizationHeaderValue()) {
-      this.log.error("Missing authentication. Configure username/password or a Basic auth hash.");
+      this.logger.error("Missing authentication. Configure username/password or a Basic auth hash.");
       await this.setCachedStateValue("info.lastError", "Missing authentication", true);
       return;
     }
@@ -173,7 +187,7 @@ class NibeRestApi extends utils.Adapter {
       this.pollTimer = void 0;
       this.customPollTimer = void 0;
     } catch (error) {
-      this.log.error(`Error during unloading: ${error.message}`);
+      this.logger.error(`Error during unloading: ${error.message}`);
     }
     if (!this.abortActiveRequest) {
       callback();
@@ -195,12 +209,18 @@ class NibeRestApi extends utils.Adapter {
     const stateId = id.replace(`${this.namespace}.`, "");
     const isMode = this.deviceModes.has(stateId);
     if (!isMode && !this.writablePoints.has(stateId)) {
-      this.log.warn(
+      this.logger.warn(
         `Value for ${stateId} was not written: the state is read-only or the heat pump has not been reached yet`
       );
       return;
     }
+    if (!this.isWriteReleased(stateId)) {
+      this.logger.warn(`Value for ${stateId} was not written: writing is not released in the adapter settings`);
+      await this.restoreConfirmedValue(stateId);
+      return;
+    }
     const confirmedState = this.stateValueCache.get(stateId);
+    const previousAttempt = this.lastWriteAttempts.get(stateId);
     this.stateValueCache.delete(stateId);
     try {
       this.ensureWriteLockElapsed(stateId);
@@ -210,8 +230,47 @@ class NibeRestApi extends utils.Adapter {
         await this.handlePointWrite(stateId, state.val);
       }
     } catch (error) {
+      if (confirmedState && this.lastWriteAttempts.get(stateId) === previousAttempt) {
+        this.logger.error(`Failed to process write for ${stateId}: ${error.message}`);
+        await this.setCachedStateValue(
+          "info.lastError",
+          this.maskSerialNumbers(error.message),
+          true
+        );
+        await this.setCachedState(stateId, { ...confirmedState, ack: true });
+        return;
+      }
       await this.recoverFromFailedWrite(stateId, error, confirmedState);
     }
+  }
+  async restoreConfirmedValue(stateId) {
+    const confirmedState = this.stateValueCache.get(stateId);
+    if (confirmedState) {
+      this.stateValueCache.delete(stateId);
+      await this.setCachedState(stateId, { ...confirmedState, ack: true });
+    }
+  }
+  isWriteReleased(stateId) {
+    if (this.deviceModes.has(stateId)) {
+      return this.areModesReleased();
+    }
+    const descriptor = this.writablePoints.get(stateId);
+    return !!descriptor && this.isPointReleased(descriptor.deviceId, descriptor.pointId);
+  }
+  areModesReleased() {
+    return !this.config.restrictWrites || this.config.allowModeWrites === true;
+  }
+  isPointReleased(deviceId, pointId) {
+    var _a;
+    if (!this.config.restrictWrites) {
+      return true;
+    }
+    return ((_a = this.config.discoveredPointCatalog) != null ? _a : []).some(
+      (entry) => {
+        var _a2;
+        return entry.writeAllowed === true && ((_a2 = entry.deviceId) == null ? void 0 : _a2.trim()) === deviceId && Number(entry.pointId) === pointId;
+      }
+    );
   }
   /**
    * Reserves the write lock directly before a request is sent, so that parallel writes cannot bypass it.
@@ -257,12 +316,12 @@ class NibeRestApi extends utils.Adapter {
     }
   }
   async recoverFromFailedWrite(stateId, error, confirmedState) {
-    this.log.error(`Failed to process write for ${stateId}: ${error.message}`);
+    this.logger.error(`Failed to process write for ${stateId}: ${error.message}`);
     try {
-      await this.setCachedStateValue("info.lastError", error.message, true);
+      await this.setCachedStateValue("info.lastError", this.maskSerialNumbers(error.message), true);
       await this.refreshSingleState(stateId);
     } catch (refreshError) {
-      this.log.warn(`Could not read back ${stateId} after failed write: ${refreshError.message}`);
+      this.logger.warn(`Could not read back ${stateId} after failed write: ${refreshError.message}`);
       if (!confirmedState) {
         return;
       }
@@ -273,9 +332,22 @@ class NibeRestApi extends utils.Adapter {
           q: NibeRestApi.QUALITY_NOT_CONNECTED
         });
       } catch (restoreError) {
-        this.log.warn(`Could not restore ${stateId}: ${restoreError.message}`);
+        this.logger.warn(`Could not restore ${stateId}: ${restoreError.message}`);
       }
     }
+  }
+  rememberSerialNumber(serialNumber) {
+    const text = typeof serialNumber === "string" ? serialNumber.trim() : "";
+    if (text.length >= 6) {
+      this.serialNumbers.add(text);
+    }
+  }
+  maskSerialNumbers(message) {
+    let masked = message;
+    for (const serialNumber of this.serialNumbers) {
+      masked = masked.replaceAll(serialNumber, `***${serialNumber.slice(-3)}`);
+    }
+    return masked;
   }
   async onMessage(obj) {
     var _a, _b, _c, _d, _e;
@@ -284,7 +356,7 @@ class NibeRestApi extends utils.Adapter {
     }
     try {
       if (obj.command === "discoverPoints") {
-        this.log.debug(
+        this.logger.debug(
           `Received admin message discoverPoints from ${(_a = obj.from) != null ? _a : "unknown"} with callback ${obj.callback ? "yes" : "no"}`
         );
         const payload = this.isRecord(obj.message) ? obj.message : {};
@@ -300,7 +372,7 @@ class NibeRestApi extends utils.Adapter {
         const catalog = await this.buildDiscoveredPointCatalog(
           discoveryConfig.baseUrl ? discoveryConfig : void 0
         );
-        this.log.debug(`Discovery finished with ${catalog.length} point(s)`);
+        this.logger.debug(`Discovery finished with ${catalog.length} point(s)`);
         this.sendMessageResponse(obj, catalog);
         return;
       }
@@ -309,7 +381,7 @@ class NibeRestApi extends utils.Adapter {
         this.sendMessageResponse(obj, devices);
       }
     } catch (error) {
-      this.log.debug(
+      this.logger.debug(
         `Admin message ${obj.command} failed: ${error instanceof Error ? error.message : String(error)}`
       );
       this.sendMessageResponse(obj, { error: error.message });
@@ -349,9 +421,9 @@ class NibeRestApi extends utils.Adapter {
     }, 1e3);
   }
   async pollApi() {
-    this.log.debug("pollApi started");
+    this.logger.debug("pollApi started");
     if (this.pollInProgress) {
-      this.log.debug("Polling still running, skipping this cycle");
+      this.logger.debug("Polling still running, skipping this cycle");
       this.scheduleNextPoll();
       return;
     }
@@ -360,12 +432,12 @@ class NibeRestApi extends utils.Adapter {
     const pollStartedAt = Date.now();
     try {
       const devicesRequestStartedAt = this.now();
-      this.log.debug("pollApi requesting /api/v1/devices");
+      this.logger.debug("pollApi requesting /api/v1/devices");
       const devicesResponse = await this.apiRequest({ path: "/api/v1/devices" });
-      this.log.debug("pollApi received /api/v1/devices response");
+      this.logger.debug("pollApi received /api/v1/devices response");
       const devicesResponseDurationMs = Math.round(this.now() - devicesRequestStartedAt);
       const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse));
-      this.log.debug(
+      this.logger.debug(
         `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices.length}`
       );
       for (const device of devices) {
@@ -376,7 +448,7 @@ class NibeRestApi extends utils.Adapter {
       await this.setCachedStateValue("info.lastSync", (/* @__PURE__ */ new Date()).toISOString(), true);
       await this.setCachedStateValue("info.lastError", "", true);
       if (this.lastPollError) {
-        this.log.info("Connection to the heat pump restored");
+        this.logger.info("Connection to the heat pump restored");
         this.lastPollError = "";
       }
     } catch (error) {
@@ -384,7 +456,7 @@ class NibeRestApi extends utils.Adapter {
       this.connectionErrorCount = connectionLost ? this.connectionErrorCount + 1 : 0;
       await this.reportPollError(error);
     } finally {
-      this.log.debug(`Poll cycle finished in ${Date.now() - pollStartedAt}ms`);
+      this.logger.debug(`Poll cycle finished in ${Date.now() - pollStartedAt}ms`);
       this.pollInProgress = false;
       this.scheduleNextPoll(connectionLost);
       this.scheduleNextCustomPoll();
@@ -394,10 +466,10 @@ class NibeRestApi extends utils.Adapter {
     if (this.stopping) {
       return;
     }
-    this.log[this.lastPollError === error.message ? "debug" : "error"](`Polling failed: ${error.message}`);
+    this.logger[this.lastPollError === error.message ? "debug" : "error"](`Polling failed: ${error.message}`);
     this.lastPollError = error.message;
     await this.setCachedStateValue("info.connection", false, true);
-    await this.setCachedStateValue("info.lastError", error.message, true);
+    await this.setCachedStateValue("info.lastError", this.maskSerialNumbers(error.message), true);
   }
   async runCustomPointPolls() {
     var _a, _b, _c, _d, _e;
@@ -419,7 +491,7 @@ class NibeRestApi extends utils.Adapter {
           const unresolvedKey = `${(_a = schedule.deviceId) != null ? _a : "*"}:${schedule.pointId}`;
           if (!this.unresolvedCustomPolls.has(unresolvedKey)) {
             this.unresolvedCustomPolls.add(unresolvedKey);
-            this.log.debug(
+            this.logger.debug(
               `Custom point poll could not yet resolve point ${schedule.pointId} on ${(_b = schedule.deviceId) != null ? _b : "all devices"}. A full poll must discover the point first.`
             );
           }
@@ -432,14 +504,14 @@ class NibeRestApi extends utils.Adapter {
           if (now - lastRun < schedule.intervalMs) {
             continue;
           }
-          this.log.debug(
+          this.logger.debug(
             `Custom point poll triggered for ${stateId} (point ${schedule.pointId}, device ${(_e = schedule.deviceId) != null ? _e : "auto"}, interval ${Math.round(schedule.intervalMs / 1e3)}s)`
           );
           this.customPollLastRun.set(scheduleKey, this.now());
           try {
             await this.refreshSingleState(stateId);
           } catch (error) {
-            this.log.debug(`Custom point poll of ${stateId} failed: ${error.message}`);
+            this.logger.debug(`Custom point poll of ${stateId} failed: ${error.message}`);
             if (this.isConnectionError(error) && error.statusCode === void 0) {
               await this.reportPollError(error);
               this.scheduleNextPoll(true);
@@ -449,7 +521,7 @@ class NibeRestApi extends utils.Adapter {
         }
       }
     } catch (error) {
-      this.log.debug(`Custom point polling failed: ${error.message}`);
+      this.logger.debug(`Custom point polling failed: ${error.message}`);
     } finally {
       this.customPollInProgress = false;
       this.scheduleNextCustomPoll();
@@ -498,7 +570,7 @@ class NibeRestApi extends utils.Adapter {
     );
   }
   async buildDiscoveredPointCatalogFromObjects() {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const objects = await this.getAdapterObjectsAsync();
     const catalog = [];
     const productNamesByDeviceId = /* @__PURE__ */ new Map();
@@ -528,12 +600,12 @@ class NibeRestApi extends utils.Adapter {
       }
       const commonName = typeof object.common.name === "string" ? object.common.name : this.isRecord(object.common.name) ? this.readString(object.common.name.en) || this.readString(object.common.name.de) : void 0;
       const title = ((_d = this.readString(object.native.title)) == null ? void 0 : _d.trim()) || commonName || `Point ${pointId}`;
-      const isWritable = object.common.write === true;
+      const isWritable = (_e = this.readBoolean(object.native.isWritable)) != null ? _e : object.common.write === true;
       const unit = typeof object.common.unit === "string" ? this.normalizePointUnit(object.common.unit) : "";
       const stateId = object._id.startsWith(`${this.namespace}.`) ? object._id.slice(this.namespace.length + 1) : object._id;
       catalog.push({
         deviceId,
-        deviceName: ((_e = this.readString(object.native.deviceName)) == null ? void 0 : _e.trim()) || productNamesByDeviceId.get(deviceId) || deviceId,
+        deviceName: ((_f = this.readString(object.native.deviceName)) == null ? void 0 : _f.trim()) || productNamesByDeviceId.get(deviceId) || deviceId,
         pointId,
         title,
         writable: isWritable,
@@ -573,8 +645,12 @@ class NibeRestApi extends utils.Adapter {
    * @param response Response of /api/v1/devices.
    */
   getDeviceList(response) {
+    var _a;
     if (!Array.isArray(response == null ? void 0 : response.devices)) {
       throw new ApiRequestError("Unexpected response of the API: no list of devices");
+    }
+    for (const device of response.devices) {
+      this.rememberSerialNumber((_a = device == null ? void 0 : device.product) == null ? void 0 : _a.serialNumber);
     }
     return response.devices;
   }
@@ -606,14 +682,14 @@ class NibeRestApi extends utils.Adapter {
         await this.syncNotifications(devicePath, deviceId);
         notificationsUpdated = true;
       } catch (error) {
-        this.log.warn(`Could not read notifications of device ${deviceId}: ${error.message}`);
+        this.logger.warn(`Could not read notifications of device ${deviceId}: ${error.message}`);
       }
     }
     if (!notificationsUpdated) {
       await this.flagOutdatedState(`${devicePath}.notifications.activeCount`);
       await this.flagOutdatedState(`${devicePath}.notifications.json`);
     }
-    this.log.debug(`Poll device ${deviceId} synchronized in ${Date.now() - syncStartedAt}ms`);
+    this.logger.debug(`Poll device ${deviceId} synchronized in ${Date.now() - syncStartedAt}ms`);
   }
   async ensureDeviceObjects(devicePath, deviceId, deviceDisplayName) {
     await this.upsertChannel(devicePath, deviceDisplayName || "Device", {
@@ -649,7 +725,7 @@ class NibeRestApi extends utils.Adapter {
       role: "text",
       type: "string",
       read: true,
-      write: true,
+      write: this.areModesReleased(),
       states: {
         off: "off",
         on: "on"
@@ -661,7 +737,7 @@ class NibeRestApi extends utils.Adapter {
       role: "text",
       type: "string",
       read: true,
-      write: true,
+      write: this.areModesReleased(),
       states: {
         normal: "normal",
         away: "away"
@@ -768,17 +844,18 @@ class NibeRestApi extends utils.Adapter {
         this.pointStateDescriptors.delete(previousPath);
         this.writablePoints.delete(previousPath);
         if (await this.flagOutdatedState(previousPath)) {
-          this.log.info(
+          this.logger.info(
             `Point ${pointId} moved from ${previousPath} to ${pointPath}, because the heat pump changed its write access. The old data point is no longer updated.`
           );
         }
       }
+      const isWritable = point.metadata.isWritable && this.isPointReleased(deviceId, pointId);
       await this.upsertState(pointPath, {
         name: point.title || `Point ${pointId}`,
-        role: this.determinePointRole(point.metadata),
+        role: this.determinePointRole({ ...point.metadata, isWritable }),
         type: this.determineIoBrokerType(point.metadata),
         read: true,
-        write: point.metadata.isWritable,
+        write: isWritable,
         unit: this.normalizePointUnit(point.metadata.shortUnit || point.metadata.unit) || void 0,
         desc: this.buildPointDescription(point, pointId),
         native: {
@@ -811,10 +888,10 @@ class NibeRestApi extends utils.Adapter {
       });
     }
     if (skippedPoints > 0) {
-      this.log.debug(`Skipped ${skippedPoints} invalid points on device ${deviceId}`);
+      this.logger.debug(`Skipped ${skippedPoints} invalid points on device ${deviceId}`);
     }
     await this.markMissingPoints(deviceId, discoveredPointKeys);
-    this.log.debug(
+    this.logger.debug(
       `Poll points for device ${deviceId}: response ${pointsResponseDurationMs}ms, preparation ${Date.now() - pointsPreparationStartedAt}ms, ${normalizedPoints.length} point(s)`
     );
   }
@@ -865,7 +942,7 @@ class NibeRestApi extends utils.Adapter {
       await this.flagOutdatedState(stateId);
     }
     if (newlyMissing > 0) {
-      this.log.warn(
+      this.logger.warn(
         `${newlyMissing} known point(s) are missing in the response of device ${deviceId}. Their objects are kept.`
       );
     }
@@ -894,7 +971,7 @@ class NibeRestApi extends utils.Adapter {
     });
     await this.setCachedStateValue(`${devicePath}.notifications.activeCount`, alarms.length, true);
     await this.setCachedStateValue(`${devicePath}.notifications.json`, JSON.stringify(alarms), true);
-    this.log.debug(
+    this.logger.debug(
       `Poll notifications for device ${deviceId}: response ${notificationsResponseDurationMs}ms, preparation ${Date.now() - notificationsPreparationStartedAt}ms, ${alarms.length} alarm(s)`
     );
   }
@@ -914,10 +991,10 @@ class NibeRestApi extends utils.Adapter {
     const path = descriptor.kind === "aidMode" ? `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/aidmode` : `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/smartmode`;
     for (const key of [descriptor.kind, descriptor.kind.toLowerCase()]) {
       const body = { [key]: normalizedValue };
-      this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
+      this.logger.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
       try {
         const { response } = await this.sendWriteRequest(stateId, { method: "POST", path, body });
-        this.log.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
+        this.logger.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
       } catch (error) {
         if (key === descriptor.kind && error.statusCode === 400) {
           continue;
@@ -934,7 +1011,7 @@ class NibeRestApi extends utils.Adapter {
         return;
       }
     }
-    this.log.warn(
+    this.logger.warn(
       `${stateId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`
     );
   }
@@ -961,7 +1038,7 @@ class NibeRestApi extends utils.Adapter {
     } else {
       payload.integerValue = this.scalePointWriteValue(value, descriptor.metadata);
     }
-    this.log.debug(
+    this.logger.debug(
       `Writing point ${stateId} (${descriptor.pointId}) with payload: ${this.formatUnknownForLog(payload)}`
     );
     const { response: result, releaseWriteLock } = await this.sendWriteRequest(stateId, {
@@ -969,7 +1046,7 @@ class NibeRestApi extends utils.Adapter {
       path: `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/points`,
       body: [payload]
     });
-    this.log.debug(
+    this.logger.debug(
       `Write response for point ${stateId} (${descriptor.pointId}): ${this.formatUnknownForLog(result)}`
     );
     const resultValue = (_a = result == null ? void 0 : result[String(descriptor.pointId)]) != null ? _a : null;
@@ -1000,7 +1077,7 @@ class NibeRestApi extends utils.Adapter {
       return;
     }
     if (currentPoint && (payload.integerValue !== void 0 ? currentPoint.datavalue.integerValue !== payload.integerValue : currentPoint.datavalue.stringValue !== payload.stringValue)) {
-      this.log.warn(
+      this.logger.warn(
         `Point ${descriptor.pointId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`
       );
     }
@@ -1014,7 +1091,7 @@ class NibeRestApi extends utils.Adapter {
    * @param error Reason why reading back failed.
    */
   async keepUnverifiedValue(stateId, value, error) {
-    this.log.warn(`${stateId} was written, but could not be read back: ${error.message}`);
+    this.logger.warn(`${stateId} was written, but could not be read back: ${error.message}`);
     await this.setCachedState(stateId, { val: value, ack: true, q: NibeRestApi.QUALITY_NOT_CONNECTED });
   }
   /**
@@ -1237,7 +1314,7 @@ class NibeRestApi extends utils.Adapter {
     return "none";
   }
   formatApiErrorMessage(options, requestPath, statusCode, rawData, discoveryConfig) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     let details = statusCode != null ? `HTTP ${statusCode}` : "request failed";
     try {
       const parsed = rawData ? JSON.parse(rawData) : void 0;
@@ -1252,8 +1329,10 @@ class NibeRestApi extends utils.Adapter {
     const compactDetails = details.slice(0, 300).replace(/\s+/g, " ").trim();
     const isRefusedWrite = statusCode === 403 && ((_a = options.method) != null ? _a : "GET") !== "GET";
     const hint = isRefusedWrite ? ". HTTP 403: The heat pump refused the write access. The local REST API is probably set to read-only, check menu 7.5.15." : "";
-    const tlsMode = ((_b = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _b : this.config.ignoreTlsErrors) ? "tls=ignore" : "tls=strict";
-    return `${(_c = options.method) != null ? _c : "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})${hint}`;
+    const isPinned = !!this.normalizeFingerprint((_b = discoveryConfig == null ? void 0 : discoveryConfig.certFingerprint) != null ? _b : this.config.certFingerprint);
+    const isUnverified = !isPinned && ((_c = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _c : this.config.ignoreTlsErrors);
+    const tlsMode = `certificate=${isPinned ? "fingerprint checked" : isUnverified ? "not verified" : "strict"}`;
+    return `${(_d = options.method) != null ? _d : "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})${hint}`;
   }
   createHttpsAgent(discoveryConfig) {
     var _a, _b;
@@ -1290,7 +1369,7 @@ class NibeRestApi extends utils.Adapter {
         }
         if (!expectedFingerprint && !this.tlsHintLogged) {
           this.tlsHintLogged = true;
-          this.log.info(
+          this.logger.info(
             `The TLS certificate is not verified. To pin it, enter this SHA-256 fingerprint in the adapter settings: ${fingerprint}`
           );
         }
@@ -1537,7 +1616,7 @@ class NibeRestApi extends utils.Adapter {
     } catch {
       serialized = String(rawPoint);
     }
-    this.log.debug(
+    this.logger.debug(
       `Skipping point ${pointId} on device ${deviceId} because metadata or datavalue is missing. Raw sample: ${serialized.slice(0, 300)}`
     );
   }
@@ -1689,7 +1768,7 @@ class NibeRestApi extends utils.Adapter {
       removedCount++;
     }
     if (removedCount > 0) {
-      this.log.debug(`Removed ${removedCount} non-selected point state(s) from objects/states`);
+      this.logger.debug(`Removed ${removedCount} non-selected point state(s) from objects/states`);
     }
   }
   getConfiguredDeviceDisplayName(deviceId, config = this.config) {
@@ -1811,13 +1890,13 @@ class NibeRestApi extends utils.Adapter {
       removedCount += await this.removeAdapterObjectsByPrefix(defaultPath);
     }
     if (removedCount > 0) {
-      this.log.debug(`Removed ${removedCount} stale device object(s) after device rename/update`);
+      this.logger.debug(`Removed ${removedCount} stale device object(s) after device rename/update`);
     }
   }
   logLoadedCustomPollSchedules() {
     const schedules = this.getCustomPointPollSchedules();
     if (!schedules.length) {
-      this.log.debug("Loaded 0 custom poll schedules");
+      this.logger.debug("Loaded 0 custom poll schedules");
       return;
     }
     const serializedSchedules = schedules.map(
@@ -1826,7 +1905,7 @@ class NibeRestApi extends utils.Adapter {
         return `${(_a = schedule.deviceId) != null ? _a : "all devices"}:${schedule.pointId} -> ${Math.round(schedule.intervalMs / 1e3)}s`;
       }
     ).join(", ");
-    this.log.debug(`Loaded ${schedules.length} custom poll schedule(s): ${serializedSchedules}`);
+    this.logger.debug(`Loaded ${schedules.length} custom poll schedule(s): ${serializedSchedules}`);
   }
   resolveCustomPollStateIds(schedule) {
     if (schedule.deviceId) {

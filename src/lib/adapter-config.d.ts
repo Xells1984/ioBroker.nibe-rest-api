@@ -16,6 +16,7 @@ declare global {
             pointId?: number;
             title?: string;
             writable?: boolean;
+            writeAllowed?: boolean;
             unit?: string;
             stateId?: string;
             currentValue?: ioBroker.StateValue;
@@ -41,6 +42,8 @@ declare global {
             basicAuth: string;
             pollInterval: number;
             writeLockInterval: number;
+            restrictWrites?: boolean;
+            allowModeWrites?: boolean;
             stateUpdateMode?: "always" | "onValueChange";
             discoveredPointCatalog?: DiscoveredPointConfig[];
             customPollIntervals?: CustomPollIntervalConfig[];

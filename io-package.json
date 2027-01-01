@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.10",
+        "version": "0.1.11",
         "news": {
+            "0.1.11": {
+                "en": "New option to allow writing only to released points, serial numbers are shortened in the log",
+                "de": "Neue Option: Schreiben nur für freigegebene Punkte, Seriennummern werden im Log gekürzt",
+                "ru": "Новая опция: запись только в разрешённые точки, серийные номера в журнале сокращаются",
+                "pt": "Nova opção para permitir a escrita apenas em pontos autorizados, números de série abreviados no registo",
+                "nl": "Nieuwe optie om alleen naar vrijgegeven punten te schrijven, serienummers worden in het logboek ingekort",
+                "fr": "Nouvelle option pour n'autoriser l'écriture que sur les points approuvés, numéros de série abrégés dans le journal",
+                "it": "Nuova opzione per scrivere solo sui punti autorizzati, numeri di serie abbreviati nel log",
+                "es": "Nueva opción para escribir solo en puntos autorizados, números de serie abreviados en el registro",
+                "pl": "Nowa opcja zapisu tylko do zatwierdzonych punktów, numery seryjne są skracane w logu",
+                "uk": "Нова опція: запис лише до дозволених точок, серійні номери в журналі скорочуються",
+                "zh-cn": "新选项：仅允许写入已授权的数据点，日志中的序列号会被缩短"
+            },
             "0.1.10": {
                 "en": "Gentler restarts and retries if the heat pump does not respond",
                 "de": "Schonendere Neustarts und neue Versuche, wenn die Wärmepumpe nicht antwortet",
@@ -145,6 +158,8 @@
         "basicAuth": "",
         "pollInterval": 1800,
         "writeLockInterval": 120,
+        "restrictWrites": false,
+        "allowModeWrites": false,
         "stateUpdateMode": "onValueChange",
         "discoveredPointCatalog": [],
         "customPollIntervals": [],

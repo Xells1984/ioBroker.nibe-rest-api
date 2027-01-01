@@ -87,5 +87,9 @@
     "Independent community project, not affiliated with NIBE.": "独立的社区项目，与 NIBE 无关。",
     "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.": "数据点的含义：每个数据点的说明中都会显示其 Modbus 寄存器，可在官方列表中查询。适用于您固件的完整列表可通过热泵菜单 7.5.9 的 USB 导出获得。",
     "NIBE Modbus S-series (PDF, edition 2512 from 2025)": "NIBE Modbus S 系列（PDF，英文，2025 年 2512 版）",
-    "NIBE manuals": "NIBE 手册"
+    "NIBE manuals": "NIBE 手册",
+    "Only allow writing to released points": "仅允许写入已授权的数据点",
+    "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "防止脚本或可视化界面造成意外更改。请在下方列表的“写入授权”列中授权所需的数据点。",
+    "Also release aid mode and smart mode": "同时授权应急模式和智能模式",
+    "Write release": "写入授权"
 }
