@@ -111,7 +111,7 @@ Until the first discovery is saved, the folder is named after the serial number,
 
 ### Lost connection
 
-If the heat pump cannot be reached, `info.connection` is `false` and the adapter retries every minute. The same error is only logged once. If the heat pump refuses the login, the adapter waits until the next complete poll.
+If the heat pump cannot be reached, `info.connection` is `false` and the adapter retries after one minute, later after up to 5 minutes. The same error is only logged once. If the heat pump refuses the login, the adapter waits until the next complete poll.
 
 ## Writing values
 
@@ -134,6 +134,7 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 | --- | --- |
 | Login fails after an update from 0.0.3 or 0.1.0 | Enter the credentials again and save. |
 | "Certificate fingerprint does not match" | The certificate has changed, e.g. after a firmware update. Check the address, then enter the new fingerprint from the log. |
+| "Connection timeout" although address and credentials are correct | The local REST API of the heat pump may be blocked temporarily. Stop the instance for 5 minutes. If that does not help, switch the REST API off and on again in menu 7.5.15. |
 | "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
 | "HTTP 403" when writing | The local REST API is probably set to read-only. Check menu 7.5.15 on the heat pump. |
 | Value jumps back after writing | The heat pump did not apply it. Check if write access is enabled for the REST API. |
@@ -166,6 +167,11 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.10 (work in progress)
+
+- Restarts are gentler for the heat pump: a running request is finished before the adapter stops, the first request is sent 3 seconds after the start
+- If the connection is lost, the time between the retries increases to up to 5 minutes
 
 ### 0.1.9 (2027-01-01)
 

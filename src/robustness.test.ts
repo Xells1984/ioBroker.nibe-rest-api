@@ -166,6 +166,7 @@ describe("robustness", () => {
             });
         points[1].title = "Renamed";
         await restarted.onReady();
+        await restarted.pollApi();
         expect(restarted.states.get(SETPOINT)).to.include({ val: 21, ack: true });
         expect(restarted.states.has("devices.S1.points.writable.Renamed")).to.equal(false);
         restarted.removeAllListeners();
@@ -204,6 +205,7 @@ describe("robustness", () => {
     it("reports an unexpected response as an error and retries soon", async () => {
         for (const response of ["<html>", {}, "empty"]) {
             const delays: number[] = [];
+            adapter.connectionErrorCount = 0;
             adapter.setTimeout = (_callback: () => void, ms: number): undefined => void delays.push(ms);
             hook = options => (options.path === "/api/v1/devices" ? response : undefined);
             await adapter.pollApi();
@@ -242,6 +244,51 @@ describe("robustness", () => {
         expect(adapter.states.get(count)).to.deep.include({ val: 1, q: 0x42 });
         expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 21, q: 0x42 });
         expect(adapter.states.get("devices.S1.points.readOnly.Setpoint")).to.deep.include({ val: 22, q: 0 });
+    });
+
+    it("waits longer after several connection errors", async () => {
+        const delays: number[] = [];
+        adapter.setTimeout = (_callback: () => void, ms: number): undefined => void (ms > 1000 && delays.push(ms));
+        hook = () => "<html>";
+        for (let attempt = 0; attempt < 5; attempt++) {
+            await adapter.pollApi();
+        }
+        expect(delays).to.deep.equal([60_000, 60_000, 120_000, 300_000, 300_000]);
+        hook = () => undefined;
+        await adapter.pollApi();
+        hook = () => "<html>";
+        await adapter.pollApi();
+        expect(delays.at(-1)).to.equal(60_000);
+    });
+
+    it("finishes a running request when stopping, but sends no further ones", async () => {
+        const stopped = new NibeRestApi() as any;
+        stopped.config = { ...adapter.config };
+        const sent: string[] = [];
+        let finishRequest = (): void => undefined;
+        stopped.sendApiRequest = ({ path }: { path: string }): Promise<unknown> => {
+            sent.push(path);
+            stopped.abortActiveRequest = () => undefined;
+            return new Promise(resolve => {
+                finishRequest = () => resolve({ devices });
+            });
+        };
+        const poll = stopped.pollApi();
+        await new Promise(resolve => setTimeout(resolve, 5));
+        let unloaded = false;
+        stopped.onUnload(() => (unloaded = true));
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(unloaded).to.equal(false);
+
+        finishRequest();
+        await poll;
+        await new Promise(resolve => setTimeout(resolve, 5));
+        expect(unloaded).to.equal(true);
+        expect(sent).to.deep.equal(["/api/v1/devices"]);
+        expect(stopped.states.size).to.equal(0);
+        expect(stopped.logs.filter((line: string) => !line.startsWith("debug"))).to.have.length(0);
+        expect(stopped.pollTimer).to.equal(undefined);
+        stopped.removeAllListeners();
     });
 
     it("never creates folder names that ioBroker rejects", () => {

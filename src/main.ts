@@ -223,7 +223,12 @@ export class NibeRestApi extends utils.Adapter {
     private static readonly API_REQUEST_TIMEOUT_MS = 15000;
     /** Limit for the complete request, so a very slow response cannot block polling forever. */
     private static readonly API_TOTAL_TIMEOUT_MS = 120_000;
-    private static readonly CONNECTION_RETRY_SECONDS = 60;
+    /** Waiting times after consecutive connection errors, so a blocked heat pump gets time to recover. */
+    private static readonly CONNECTION_RETRY_SECONDS = [60, 60, 120, 300];
+    /** Pause after the start, so several restarts in a row do not put load on the heat pump. */
+    private static readonly START_DELAY_MS = 3000;
+    /** A running request may finish before the adapter stops. Has to be shorter than "stopTimeout" in io-package.json. */
+    private static readonly STOP_GRACE_MS = 8000;
     private static readonly MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
     /** ioBroker quality code "device not connected". */
     private static readonly QUALITY_NOT_CONNECTED = 0x42;
@@ -249,6 +254,9 @@ export class NibeRestApi extends utils.Adapter {
     private readonly lastWriteAttempts = new Map<string, number>();
     /** End of the last queued request, the heat pump must not get several requests at the same time. */
     private requestQueue: Promise<unknown> = Promise.resolve();
+    private abortActiveRequest: (() => void) | undefined;
+    private stopping = false;
+    private connectionErrorCount = 0;
     private tlsHintLogged = false;
     private lastPollError = "";
 
@@ -311,24 +319,40 @@ export class NibeRestApi extends utils.Adapter {
         await this.cleanupStaleDeviceFolders();
         await this.cleanupDisabledConfiguredPoints();
         this.logLoadedCustomPollSchedules();
-        await this.pollApi();
+        this.pollTimer = this.setTimeout(() => {
+            void this.pollApi();
+        }, NibeRestApi.START_DELAY_MS);
     }
 
+    /**
+     * Lets a running request finish before the adapter stops. Cutting it off could block the interface of the heat pump.
+     *
+     * @param callback Has to be called when everything is cleaned up.
+     */
     private onUnload(callback: () => void): void {
+        this.stopping = true;
         try {
-            if (this.pollTimer) {
-                this.clearTimeout(this.pollTimer);
-                this.pollTimer = undefined;
-            }
-            if (this.customPollTimer) {
-                this.clearTimeout(this.customPollTimer);
-                this.customPollTimer = undefined;
-            }
-            callback();
+            this.clearTimeout(this.pollTimer);
+            this.clearTimeout(this.customPollTimer);
+            this.pollTimer = undefined;
+            this.customPollTimer = undefined;
         } catch (error) {
             this.log.error(`Error during unloading: ${(error as Error).message}`);
-            callback();
         }
+
+        if (!this.abortActiveRequest) {
+            callback();
+            return;
+        }
+
+        // The timers of the adapter cannot be used any more while it is stopping.
+        const timeout = new Promise<void>(resolve =>
+            AbortSignal.timeout(NibeRestApi.STOP_GRACE_MS).addEventListener("abort", () => resolve()),
+        );
+        void Promise.race([this.requestQueue, timeout]).then(() => {
+            this.abortActiveRequest?.();
+            callback();
+        });
     }
 
     private async onStateChange(id: string, state: ioBroker.State | null | undefined): Promise<void> {
@@ -490,12 +514,17 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private scheduleNextPoll(connectionLost = false): void {
+        if (this.stopping) {
+            return;
+        }
         if (this.pollTimer) {
             this.clearTimeout(this.pollTimer);
         }
         const configuredSeconds = Math.min(Math.max(Number(this.config.pollInterval) || 1800, 10), 86_400);
+        const retrySeconds = NibeRestApi.CONNECTION_RETRY_SECONDS;
+        const retryIndex = Math.min(Math.max(this.connectionErrorCount, 1), retrySeconds.length) - 1;
         const intervalSeconds = connectionLost
-            ? Math.min(configuredSeconds, NibeRestApi.CONNECTION_RETRY_SECONDS)
+            ? Math.min(configuredSeconds, retrySeconds[retryIndex])
             : configuredSeconds;
         this.pollTimer = this.setTimeout(() => {
             void this.pollApi();
@@ -503,6 +532,9 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private scheduleNextCustomPoll(): void {
+        if (this.stopping) {
+            return;
+        }
         if (this.customPollTimer) {
             this.clearTimeout(this.customPollTimer);
         }
@@ -538,6 +570,7 @@ export class NibeRestApi extends utils.Adapter {
                 await this.syncDevice(device, devicesRequestStartedAt);
             }
 
+            this.connectionErrorCount = 0;
             await this.setCachedStateValue("info.connection", true, true);
             await this.setCachedStateValue("info.lastSync", new Date().toISOString(), true);
             await this.setCachedStateValue("info.lastError", "", true);
@@ -547,6 +580,7 @@ export class NibeRestApi extends utils.Adapter {
             }
         } catch (error) {
             connectionLost = this.isConnectionError(error);
+            this.connectionErrorCount = connectionLost ? this.connectionErrorCount + 1 : 0;
             await this.reportPollError(error as Error);
         } finally {
             this.log.debug(`Poll cycle finished in ${Date.now() - pollStartedAt}ms`);
@@ -557,7 +591,10 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private async reportPollError(error: Error): Promise<void> {
-        // Retries happen every minute, so the same error is only logged once.
+        if (this.stopping) {
+            return;
+        }
+        // Retries happen every few minutes, so the same error is only logged once.
         this.log[this.lastPollError === error.message ? "debug" : "error"](`Polling failed: ${error.message}`);
         this.lastPollError = error.message;
         await this.setCachedStateValue("info.connection", false, true);
@@ -1712,9 +1749,19 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private async apiRequest<T>(options: RequestOptions, discoveryConfig?: DiscoveryRequestConfig): Promise<T> {
-        const request = this.requestQueue.then(() => this.sendApiRequest<T>(options, discoveryConfig));
+        const request = this.requestQueue.then(() => {
+            if (this.stopping) {
+                throw new Error("The adapter is stopping");
+            }
+            return this.sendApiRequest<T>(options, discoveryConfig);
+        });
         this.requestQueue = request.catch(() => undefined);
-        return await request;
+        const response = await request;
+        if (this.stopping && !options.method) {
+            // Do not process the values any more
+            throw new Error("The adapter is stopping");
+        }
+        return response;
     }
 
     private async sendApiRequest<T>(options: RequestOptions, discoveryConfig?: DiscoveryRequestConfig): Promise<T> {
@@ -1739,6 +1786,7 @@ export class NibeRestApi extends utils.Adapter {
             headers["Content-Length"] = Buffer.byteLength(body).toString();
         }
 
+        const agent = this.createHttpsAgent(discoveryConfig);
         return await new Promise<T>((resolve, reject) => {
             const fail = (details: string, statusCode?: number): void =>
                 reject(
@@ -1755,7 +1803,7 @@ export class NibeRestApi extends utils.Adapter {
                     path: `${requestPath.pathname}${requestPath.search}`,
                     method: options.method ?? "GET",
                     headers,
-                    agent: this.createHttpsAgent(discoveryConfig),
+                    agent,
                 },
                 response => {
                     let rawData = "";
@@ -1795,7 +1843,15 @@ export class NibeRestApi extends utils.Adapter {
                 () => request.destroy(new Error("The response took too long")),
                 NibeRestApi.API_TOTAL_TIMEOUT_MS,
             );
-            request.on("close", () => this.clearTimeout(totalTimeout));
+            const abort = (): void => void request.destroy(new Error("The adapter is stopping"));
+            this.abortActiveRequest = abort;
+            request.on("close", () => {
+                // The next request may already be running
+                if (this.abortActiveRequest === abort) {
+                    this.abortActiveRequest = undefined;
+                }
+                this.clearTimeout(totalTimeout);
+            });
             request.setTimeout(NibeRestApi.API_REQUEST_TIMEOUT_MS, () => {
                 request.destroy(
                     new Error(

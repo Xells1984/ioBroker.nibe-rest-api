@@ -109,7 +109,7 @@ Bis zur ersten gespeicherten Punktsuche heißt der Ordner wie die Seriennummer, 
 
 ### Verbindungsabbruch
 
-Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und der Adapter versucht es jede Minute erneut. Denselben Fehler schreibt er nur einmal ins Log. Lehnt die Wärmepumpe dagegen die Anmeldung ab, wartet er bis zur nächsten Komplettabfrage.
+Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und der Adapter versucht es nach einer Minute erneut, später in Abständen von bis zu 5 Minuten. Denselben Fehler schreibt er nur einmal ins Log. Lehnt die Wärmepumpe dagegen die Anmeldung ab, wartet er bis zur nächsten Komplettabfrage.
 
 ## Werte schreiben
 
@@ -132,6 +132,7 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 | --- | --- |
 | Anmeldung schlägt nach einem Update von 0.0.3 oder 0.1.0 fehl | Zugangsdaten neu eingeben und speichern. |
 | „Certificate fingerprint does not match“ | Das Zertifikat hat sich geändert, z. B. nach einem Firmware-Update. Prüfe die Adresse und übernimm dann den neuen Fingerabdruck aus dem Log. |
+| „Connection timeout“, obwohl Adresse und Zugangsdaten stimmen | Die lokale REST API der Wärmepumpe kann vorübergehend blockiert sein. Halte die Instanz 5 Minuten an. Hilft das nicht, schalte die REST API in Menü 7.5.15 aus und wieder ein. |
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | „HTTP 403“ beim Schreiben | Die lokale REST API steht vermutlich auf „nur lesen“. Prüfe Menü 7.5.15 an der Wärmepumpe. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
@@ -159,6 +160,11 @@ Die Home-Assistant-Projekte [nibe-smo-mqtt-bridge](https://github.com/whatsinaby
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.10 (in Arbeit)
+
+- Neustarts schonen die Wärmepumpe: Eine laufende Anfrage wird vor dem Stoppen beendet, die erste Anfrage kommt 3 Sekunden nach dem Start
+- Bei Verbindungsabbruch wächst der Abstand zwischen den Versuchen auf bis zu 5 Minuten
 
 ### 0.1.9 (01.01.2027)
 
