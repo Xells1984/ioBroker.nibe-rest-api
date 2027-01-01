@@ -1521,7 +1521,7 @@ class NibeRestApi extends utils.Adapter {
     return !!(point == null ? void 0 : point.metadata) && !!point.datavalue;
   }
   normalizePointValue(rawPoint, pointId) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const candidates = this.collectPointCandidates(rawPoint, pointId);
     for (const candidate of candidates) {
       const metadata = this.extractMetadata(candidate);
@@ -1530,8 +1530,9 @@ class NibeRestApi extends utils.Adapter {
         continue;
       }
       return {
-        title: (_a = this.readString(candidate.title)) != null ? _a : `Point ${pointId}`,
-        description: (_b = this.readString(candidate.description)) != null ? _b : "",
+        // NIBE uses soft hyphens in long words. They are invisible, but searching for the word would fail.
+        title: (_b = (_a = this.readString(candidate.title)) == null ? void 0 : _a.replace(INVISIBLE_WORD_JOINERS, "")) != null ? _b : `Point ${pointId}`,
+        description: (_d = (_c = this.readString(candidate.description)) == null ? void 0 : _c.replace(INVISIBLE_WORD_JOINERS, "")) != null ? _d : "",
         metadata: this.correctMetadata(pointId, metadata),
         datavalue
       };

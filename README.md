@@ -10,7 +10,7 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 
 ## Requirements
 
-- NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155. Reading is also confirmed with a S1255-6.
+- NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155. Reading and writing are also confirmed with a S1255-6.
 - SMO S40: has the local REST API and should work, but has not been tested with this adapter yet.
 - Not supported: SMO 20, SMO 40 (without "S") and the F-series, because they have no local REST API.
 - Node.js 22, js-controller 6.0.11 and admin 7.6.20 or newer. Tested automatically with Node.js 22, 24 and 26.
@@ -52,6 +52,7 @@ Create profiles, e.g. "Fast" with 60 seconds (at least 5), and assign them to si
 - **Refresh discovery:** Reads all points of the heat pump. The instance has to be running.
 - **Complete poll (per device):** Devices without this option are not queried at all.
 - **Display / folder name:** Folder of the data points. **Attention:** If you change it, the old folder is deleted including its recording settings.
+- **Search and filters:** Only change what is shown. The search finds parts of words, several words in any order, point IDs and units.
 - **Select all / Deselect all:** Apply to the currently filtered points.
 - **Enabled:** Creates a data point. **Attention:** Disabling deletes it including its recording settings.
 - **Writable:** The value can be changed from ioBroker, if the REST API allows writing.
@@ -176,6 +177,13 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.12 (work in progress)
+
+- The search in the settings finds all points again: NIBE uses invisible hyphens in long words, so e.g. `Venti` was not found
+- The search also finds several words in any order and ignores accents
+- Clear message if no point matches the search and the filters
+- Writing confirmed with a S1255-6
 
 ### 0.1.11 (2027-01-01)
 

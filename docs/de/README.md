@@ -10,7 +10,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 
 ## Voraussetzungen
 
-- NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
+- NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Lesen und Schreiben sind außerdem mit einer S1255-6 bestätigt.
 - SMO S40: hat die lokale REST API und sollte funktionieren, wurde mit diesem Adapter aber noch nicht getestet.
 - Nicht unterstützt: SMO 20, SMO 40 (ohne „S“) und die F-Serie, denn sie haben keine lokale REST API.
 - Node.js 22, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22, 24 und 26.
@@ -54,7 +54,7 @@ Hier legst du Profile an, z. B. „Schnell“ mit 60 Sekunden (mindestens 5). In
 - **Punkte suchen:** Liest alle Punkte der Wärmepumpe ein. Dafür muss die Instanz laufen.
 - **Komplettabfrage (je Gerät):** Ohne Haken wird das Gerät gar nicht abgefragt.
 - **Anzeige- / Ordnername:** Bestimmt den Ordner der Datenpunkte. **Achtung:** Bei einer Änderung wird der alte Ordner samt Aufzeichnungseinstellungen gelöscht.
-- **Suche und Filter:** Schränken nur die Anzeige ein. „Alle auswählen“ und „Alle abwählen“ gelten für die gefilterten Punkte.
+- **Suche und Filter:** Schränken nur die Anzeige ein. Die Suche findet Wortteile, mehrere Wörter in beliebiger Reihenfolge, Punkt-IDs und Einheiten. „Alle auswählen“ und „Alle abwählen“ gelten für die gefilterten Punkte.
 - **Aktiv:** Legt einen Datenpunkt an. **Achtung:** Abwählen löscht ihn samt Aufzeichnungseinstellungen.
 - **Schreibbar:** Der Wert lässt sich aus ioBroker ändern, sofern die REST API das Schreiben erlaubt.
 - **Schreibfreigabe:** Nur sichtbar, wenn „Schreiben nur für freigegebene Punkte erlauben“ aktiv ist. Nur Punkte mit diesem Haken lassen sich aus ioBroker ändern.
@@ -169,6 +169,13 @@ Die Home-Assistant-Projekte [nibe-smo-mqtt-bridge](https://github.com/whatsinaby
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.12 (in Arbeit)
+
+- Die Suche in den Einstellungen findet wieder alle Punkte: NIBE verwendet in langen Wörtern unsichtbare Trennzeichen, deshalb wurde z. B. `Venti` nicht gefunden
+- Die Suche findet auch mehrere Wörter in beliebiger Reihenfolge und ignoriert Akzente
+- Klare Meldung, wenn kein Punkt zu Suche und Filtern passt
+- Schreiben mit einer S1255-6 bestätigt
 
 ### 0.1.11 (01.01.2027)
 

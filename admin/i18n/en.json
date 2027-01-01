@@ -91,5 +91,6 @@
     "Only allow writing to released points": "Only allow writing to released points",
     "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.",
     "Also release aid mode and smart mode": "Also release aid mode and smart mode",
-    "Write release": "Write release"
+    "Write release": "Write release",
+    "No matching points. Check the search and the filters.": "No matching points. Check the search and the filters."
 }

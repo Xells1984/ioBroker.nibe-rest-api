@@ -91,5 +91,6 @@
     "Only allow writing to released points": "Schrijven alleen toestaan voor vrijgegeven punten",
     "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Bescherming tegen ongewenste wijzigingen door scripts of visualisaties. Geef de benodigde punten vrij in de kolom \"Schrijfvrijgave\" van de lijst hieronder.",
     "Also release aid mode and smart mode": "Ook noodbedrijf en smart mode vrijgeven",
-    "Write release": "Schrijfvrijgave"
+    "Write release": "Schrijfvrijgave",
+    "No matching points. Check the search and the filters.": "Geen overeenkomende punten. Controleer de zoekopdracht en de filters."
 }

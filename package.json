@@ -1,6 +1,6 @@
 {
   "name": "iobroker.nibe-rest-api",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Read and write data points of NIBE S-series heat pumps via the local REST API, without cloud (firmware 4.6.4 or newer).",
   "author": {
     "name": "Maximilian Kramer",

@@ -91,5 +91,6 @@
     "Only allow writing to released points": "Дозволити запис лише до дозволених точок",
     "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Захист від небажаних змін скриптами або візуалізаціями. Дозвольте потрібні точки у стовпці «Дозвіл на запис» у списку нижче.",
     "Also release aid mode and smart mode": "Дозволити також аварійний режим і режим Smart",
-    "Write release": "Дозвіл на запис"
+    "Write release": "Дозвіл на запис",
+    "No matching points. Check the search and the filters.": "Немає відповідних точок. Перевірте пошук і фільтри."
 }

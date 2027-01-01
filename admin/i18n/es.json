@@ -91,5 +91,6 @@
     "Only allow writing to released points": "Permitir escribir solo en puntos autorizados",
     "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Protección frente a cambios no deseados por scripts o visualizaciones. Autorice los puntos necesarios en la columna \"Autorización de escritura\" de la lista inferior.",
     "Also release aid mode and smart mode": "Autorizar también el modo de emergencia y el modo inteligente",
-    "Write release": "Autorización de escritura"
+    "Write release": "Autorización de escritura",
+    "No matching points. Check the search and the filters.": "No hay puntos coincidentes. Compruebe la búsqueda y los filtros."
 }
