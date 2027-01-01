@@ -11,6 +11,7 @@ import {
     DialogContent,
     DialogTitle,
     FormControlLabel,
+    FormHelperText,
     FormLabel,
     IconButton,
     InputAdornment,
@@ -858,6 +859,15 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 >
                     {I18n.t("Connection")}
                 </Typography>
+                <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: -1.5, mb: 2 }}
+                >
+                    {I18n.t(
+                        "Enable the local REST API on the heat pump (usually menu 7.5.15) and enter the address, username and password shown there.",
+                    )}
+                </Typography>
                 <Box
                     sx={{
                         display: "grid",
@@ -919,7 +929,9 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                         severity="info"
                         sx={{ gridColumn: "1 / -1", py: 0 }}
                     >
-                        {I18n.t("Use either username/password or a basic auth hash.")}
+                        {I18n.t(
+                            "Username and password are sufficient. The basic auth hash is an alternative for experienced users: username:password encoded as Base64.",
+                        )}
                     </Alert>
 
                     <Box
@@ -975,7 +987,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             sx={{ py: 0 }}
                         >
                             {I18n.t(
-                                "Recommended to keep a write lock interval to avoid excessive writes, which could damage the EEPROM of the device.",
+                                "Minimum time between two writes to the same point, 0 disables it. Recommended, because frequent writes could damage the EEPROM of the device.",
                             )}
                         </Alert>
                     </Box>
@@ -1005,26 +1017,45 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                 label={I18n.t("Always update")}
                             />
                         </RadioGroup>
+                        <FormHelperText>
+                            {I18n.t(
+                                "Only on value change reduces the load. Always update also sets the timestamp if the value is unchanged, e.g. for recordings with fixed intervals.",
+                            )}
+                        </FormHelperText>
                     </Box>
 
-                    <FormControlLabel
-                        control={
-                            <Checkbox
-                                checked={native.ignoreTlsErrors !== false}
-                                onChange={event => this.updateNativeField("ignoreTlsErrors", event.target.checked)}
-                            />
-                        }
-                        label={I18n.t("Ignore TLS certificate errors")}
-                    />
-                    <FormControlLabel
-                        control={
-                            <Checkbox
-                                checked={native.fetchNotifications !== false}
-                                onChange={event => this.updateNativeField("fetchNotifications", event.target.checked)}
-                            />
-                        }
-                        label={I18n.t("Fetch notifications")}
-                    />
+                    <Box>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={native.ignoreTlsErrors !== false}
+                                    onChange={event => this.updateNativeField("ignoreTlsErrors", event.target.checked)}
+                                />
+                            }
+                            label={I18n.t("Ignore TLS certificate errors")}
+                        />
+                        <FormHelperText>
+                            {I18n.t(
+                                "Required for the self-signed certificate of the heat pump. Enter the fingerprint below for protection.",
+                            )}
+                        </FormHelperText>
+                    </Box>
+                    <Box>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={native.fetchNotifications !== false}
+                                    onChange={event =>
+                                        this.updateNativeField("fetchNotifications", event.target.checked)
+                                    }
+                                />
+                            }
+                            label={I18n.t("Fetch notifications")}
+                        />
+                        <FormHelperText>
+                            {I18n.t("Reads active alarms and provides their number and details as data points.")}
+                        </FormHelperText>
+                    </Box>
                     <TextField
                         size="small"
                         sx={{ gridColumn: "1 / -1" }}
@@ -1059,7 +1090,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             color="text.secondary"
                         >
                             {I18n.t(
-                                "Create reusable interval profiles and assign them directly in the discovered points list below.",
+                                "Create interval profiles for values you need more often, e.g. every 60 seconds (at least 5), and assign them to single points in the list below.",
                             )}
                         </Typography>
                     </Box>
@@ -1140,7 +1171,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             color="text.secondary"
                         >
                             {I18n.t(
-                                "Discovery uses the currently running adapter instance. Save and restart first if you changed connection settings.",
+                                "Reads all points of the heat pump with the connection settings entered above. Then select the required points and save.",
                             )}
                         </Typography>
                     </Box>
@@ -1175,7 +1206,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                         sx={{ mb: 1.5, py: 0 }}
                     >
                         {I18n.t(
-                            "Complete poll controls whether the device is included in the regular full device synchronization.",
+                            "Devices without complete poll are not queried at all. The display name determines the folder of the data points. If you change it, the old folder is deleted including its recording settings.",
                         )}
                     </Alert>
                     <TableContainer>
@@ -1325,6 +1356,14 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     </TextField>
                 </Box>
 
+                <Alert
+                    severity="info"
+                    sx={{ mb: 1.5, py: 0 }}
+                >
+                    {I18n.t(
+                        "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.",
+                    )}
+                </Alert>
                 <Stack
                     direction="row"
                     spacing={1}

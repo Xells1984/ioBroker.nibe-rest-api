@@ -24,14 +24,31 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 
 ## Configuration
 
-- `Username` and `Password`: Used for HTTP Basic authentication. Enter the password again when updating from 0.0.3.
-- `Basic auth hash`: Optional alternative to username/password. If set, it is sent directly after `Basic `. Stored encrypted since 0.1.0. If you update from an older version, enter it again.
-- `Poll interval`: Interval of the complete poll in seconds (default 1800). Use custom poll intervals for single points that are needed more often.
-- `Write lock interval`: Minimum time in seconds between two writes to the same point (default 120, `0` disables it).
-- `Custom poll intervals`: Profiles with a shorter interval (at least 5 seconds) for single points.
-- `Ignore TLS certificate errors`: Helpful for local/self-signed HTTPS certificates.
-- `Certificate fingerprint`: Optional, recommended. Only the device with this SHA-256 fingerprint is accepted, and credentials are not sent to any other device. While certificate errors are ignored and no fingerprint is set, the adapter logs the current fingerprint after startup.
-- `Fetch notifications`: Reads active alarms and exposes them as JSON.
+### Connection
+
+- **Address and port:** IP address of the heat pump, the port is usually 8443.
+- **Username and password:** Credentials of the local REST API. Enter the password again when updating from 0.0.3 or 0.1.0.
+- **Basic auth hash:** Alternative to username and password (`username:password` encoded as Base64). Usually not required.
+- **Complete poll interval:** Interval in which all enabled points are read. Default 1800 seconds, 10 seconds to 24 hours are possible.
+- **Write lock interval:** Minimum time between two writes to the same point. Default 120 seconds, `0` disables it.
+- **State update mode:** *Only on value change* updates a data point only if its value changes. *Always update* renews the timestamp with every poll.
+- **Ignore TLS certificate errors:** Required, because the heat pump uses a self-signed certificate.
+- **Fetch notifications:** Reads active alarms and provides their number and details as data points.
+- **Certificate fingerprint:** If set, credentials are only sent to the device with exactly this certificate. If it is empty, the current fingerprint is written to the log on startup.
+
+### Custom poll intervals
+
+Create profiles, e.g. "Fast" with 60 seconds (at least 5), and assign them to single points in the list of discovered points. These points are read in addition to the complete poll.
+
+### Discovered points
+
+- **Refresh discovery:** Reads all points of the heat pump. The instance has to be running.
+- **Complete poll (per device):** Devices without this option are not queried at all.
+- **Display / folder name:** Folder of the data points. **Attention:** If you change it, the old folder is deleted including its recording settings.
+- **Select all / Deselect all:** Apply to the currently filtered points.
+- **Enabled:** Creates a data point. **Attention:** Disabling deletes it including its recording settings.
+- **Writable:** The value can be changed from ioBroker, if the REST API allows writing.
+- **Interval profile:** Additional, more frequent query of this point.
 
 ## Object structure
 
@@ -96,6 +113,10 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.3 (2027-01-01)
+
+- Explanations for all options on the settings page (English and German) and extended documentation
+
 ### 0.1.2 (2027-01-01)
 
 - Failing custom polls keep their interval and no longer block other points

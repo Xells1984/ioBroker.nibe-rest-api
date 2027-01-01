@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "news": {
+            "0.1.3": {
+                "en": "Explanations for all options on the settings page",
+                "de": "Erklärungen zu allen Optionen auf der Einstellungsseite"
+            },
             "0.1.2": {
                 "en": "Improved stability when polling and writing, stable data point paths, stricter certificate check",
                 "de": "Stabileres Abfragen und Schreiben, feste Pfade der Datenpunkte, strengere Zertifikatsprüfung"

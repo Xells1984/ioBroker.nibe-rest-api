@@ -22,14 +22,33 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 
 ## Einstellungen
 
-- **Benutzername und Passwort:** Zugangsdaten der lokalen REST API. Gib das Passwort nach einem Update von 0.0.3 neu ein.
-- **Basic-Auth-Hash:** Alternative zu Benutzername und Passwort. Normalerweise nicht nötig.
-- **Intervall der Komplettabfrage:** Abstand, in dem alle Punkte gelesen werden (Standard: 1800 Sekunden).
-- **Eigene Abfrageintervalle:** Profile mit kürzerem Abstand (mindestens 5 Sekunden) für einzelne Punkte.
-- **Schreibsperre:** Mindestabstand zwischen zwei Schreibvorgängen auf denselben Punkt (Standard: 120 Sekunden, `0` schaltet sie ab).
+### Verbindung
+
+- **Adresse und Port:** IP-Adresse der Wärmepumpe, Port normalerweise 8443. Gib ihr im Router am besten eine feste IP.
+- **Benutzername und Passwort:** Zugangsdaten der lokalen REST API. Gib das Passwort nach einem Update von 0.0.3 oder 0.1.0 neu ein.
+- **Basic-Auth-Hash:** Alternative zu Benutzername und Passwort (`Benutzername:Passwort` als Base64). Normalerweise nicht nötig.
+- **Intervall der Komplettabfrage:** Abstand, in dem alle aktiven Punkte gelesen werden. Standard: 1800 Sekunden, möglich sind 10 Sekunden bis 24 Stunden.
+- **Schreibsperre:** Mindestabstand zwischen zwei Schreibvorgängen auf denselben Punkt. Standard: 120 Sekunden, `0` schaltet sie ab.
+- **Aktualisierung der Datenpunkte:**
+  - *Nur bei Wertänderung* schreibt einen Datenpunkt nur, wenn sich der Wert ändert.
+  - *Immer aktualisieren* setzt den Zeitstempel bei jeder Abfrage neu, z. B. für Aufzeichnungen in festen Abständen.
 - **TLS-Zertifikatsfehler ignorieren:** Nötig, weil die Wärmepumpe ein selbst signiertes Zertifikat verwendet.
-- **Zertifikats-Fingerabdruck:** Wenn gesetzt, werden Zugangsdaten nur an das Gerät mit genau diesem Zertifikat gesendet.
-- **Benachrichtigungen abrufen:** Liest aktive Alarme und stellt sie als JSON bereit.
+- **Benachrichtigungen abrufen:** Liest aktive Alarme und stellt Anzahl und Details als Datenpunkte bereit.
+- **Zertifikats-Fingerabdruck:** Wenn gesetzt, werden Zugangsdaten nur an das Gerät mit genau diesem Zertifikat gesendet. Ist das Feld leer, steht der aktuelle Fingerabdruck nach dem Start im Log.
+
+### Eigene Abfrageintervalle
+
+Hier legst du Profile an, z. B. „Schnell“ mit 60 Sekunden (mindestens 5). In der Punkteliste weist du sie einzelnen Punkten zu. Diese werden dann zusätzlich zur Komplettabfrage gelesen. Halte die Zahl dieser Punkte klein, um die Wärmepumpe nicht unnötig zu belasten.
+
+### Erkannte Punkte
+
+- **Punkte suchen:** Liest alle Punkte der Wärmepumpe ein. Dafür muss die Instanz laufen.
+- **Komplettabfrage (je Gerät):** Ohne Haken wird das Gerät gar nicht abgefragt.
+- **Anzeige- / Ordnername:** Bestimmt den Ordner der Datenpunkte. **Achtung:** Bei einer Änderung wird der alte Ordner samt Aufzeichnungseinstellungen gelöscht.
+- **Suche und Filter:** Schränken nur die Anzeige ein. „Alle auswählen“ und „Alle abwählen“ gelten für die gefilterten Punkte.
+- **Aktiv:** Legt einen Datenpunkt an. **Achtung:** Abwählen löscht ihn samt Aufzeichnungseinstellungen.
+- **Schreibbar:** Der Wert lässt sich aus ioBroker ändern, sofern die REST API das Schreiben erlaubt.
+- **Intervallprofil:** Zusätzliche, häufigere Abfrage dieses Punkts.
 
 ## Datenpunkte
 

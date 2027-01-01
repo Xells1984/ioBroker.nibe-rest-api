@@ -95,5 +95,15 @@
     "Use either username/password or a basic auth hash.": "Verwende entweder Benutzername und Passwort oder einen Basic-Auth-Hash.",
     "Writable filter": "Schreibfilter",
     "Writable only": "Nur schreibbare",
-    "Yes": "Ja"
+    "Yes": "Ja",
+    "Enable the local REST API on the heat pump (usually menu 7.5.15) and enter the address, username and password shown there.": "Aktiviere an der Wärmepumpe die lokale REST API (meist Menü 7.5.15) und trage die dort angezeigte Adresse, den Benutzernamen und das Passwort ein.",
+    "Username and password are sufficient. The basic auth hash is an alternative for experienced users: username:password encoded as Base64.": "Benutzername und Passwort genügen. Der Basic-Auth-Hash ist eine Alternative für Erfahrene: Benutzername:Passwort als Base64.",
+    "Only on value change reduces the load. Always update also sets the timestamp if the value is unchanged, e.g. for recordings with fixed intervals.": "„Nur bei Wertänderung“ verringert die Last. „Immer aktualisieren“ setzt auch bei gleichem Wert den Zeitstempel neu, z. B. für Aufzeichnungen in festen Abständen.",
+    "Required for the self-signed certificate of the heat pump. Enter the fingerprint below for protection.": "Nötig für das selbst signierte Zertifikat der Wärmepumpe. Trage zum Schutz unten den Fingerabdruck ein.",
+    "Reads active alarms and provides their number and details as data points.": "Liest aktive Alarme und stellt Anzahl und Details als Datenpunkte bereit.",
+    "Create interval profiles for values you need more often, e.g. every 60 seconds (at least 5), and assign them to single points in the list below.": "Lege Profile für Werte an, die du häufiger brauchst, z. B. alle 60 Sekunden (mindestens 5), und weise sie unten einzelnen Punkten zu.",
+    "Minimum time between two writes to the same point, 0 disables it. Recommended, because frequent writes could damage the EEPROM of the device.": "Mindestabstand zwischen zwei Schreibvorgängen auf denselben Punkt, 0 schaltet ihn ab. Empfohlen, weil häufiges Schreiben das EEPROM des Geräts beschädigen kann.",
+    "Reads all points of the heat pump with the connection settings entered above. Then select the required points and save.": "Liest alle Punkte der Wärmepumpe mit den oben eingetragenen Verbindungsdaten. Wähle danach die benötigten Punkte aus und speichere.",
+    "Devices without complete poll are not queried at all. The display name determines the folder of the data points. If you change it, the old folder is deleted including its recording settings.": "Geräte ohne Komplettabfrage werden gar nicht abgefragt. Der Anzeigename bestimmt den Ordner der Datenpunkte. Änderst du ihn, wird der alte Ordner samt Aufzeichnungseinstellungen gelöscht.",
+    "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.": "Aktiv: legt einen Datenpunkt an, Abwählen löscht ihn samt Aufzeichnungseinstellungen. Schreibbar: Der Wert lässt sich aus ioBroker ändern, wenn die REST API das Schreiben erlaubt. Intervallprofil: zusätzliche, häufigere Abfrage dieses Punkts."
 }

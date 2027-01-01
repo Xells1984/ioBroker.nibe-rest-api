@@ -95,5 +95,15 @@
     "Use either username/password or a basic auth hash.": "Use either username/password or a basic auth hash.",
     "Writable filter": "Writable filter",
     "Writable only": "Writable only",
-    "Yes": "Yes"
+    "Yes": "Yes",
+    "Enable the local REST API on the heat pump (usually menu 7.5.15) and enter the address, username and password shown there.": "Enable the local REST API on the heat pump (usually menu 7.5.15) and enter the address, username and password shown there.",
+    "Username and password are sufficient. The basic auth hash is an alternative for experienced users: username:password encoded as Base64.": "Username and password are sufficient. The basic auth hash is an alternative for experienced users: username:password encoded as Base64.",
+    "Only on value change reduces the load. Always update also sets the timestamp if the value is unchanged, e.g. for recordings with fixed intervals.": "Only on value change reduces the load. Always update also sets the timestamp if the value is unchanged, e.g. for recordings with fixed intervals.",
+    "Required for the self-signed certificate of the heat pump. Enter the fingerprint below for protection.": "Required for the self-signed certificate of the heat pump. Enter the fingerprint below for protection.",
+    "Reads active alarms and provides their number and details as data points.": "Reads active alarms and provides their number and details as data points.",
+    "Create interval profiles for values you need more often, e.g. every 60 seconds (at least 5), and assign them to single points in the list below.": "Create interval profiles for values you need more often, e.g. every 60 seconds (at least 5), and assign them to single points in the list below.",
+    "Minimum time between two writes to the same point, 0 disables it. Recommended, because frequent writes could damage the EEPROM of the device.": "Minimum time between two writes to the same point, 0 disables it. Recommended, because frequent writes could damage the EEPROM of the device.",
+    "Reads all points of the heat pump with the connection settings entered above. Then select the required points and save.": "Reads all points of the heat pump with the connection settings entered above. Then select the required points and save.",
+    "Devices without complete poll are not queried at all. The display name determines the folder of the data points. If you change it, the old folder is deleted including its recording settings.": "Devices without complete poll are not queried at all. The display name determines the folder of the data points. If you change it, the old folder is deleted including its recording settings.",
+    "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.": "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point."
 }
