@@ -317,11 +317,11 @@ export class NibeRestApi extends utils.Adapter {
     private onUnload(callback: () => void): void {
         try {
             if (this.pollTimer) {
-                clearTimeout(this.pollTimer);
+                this.clearTimeout(this.pollTimer);
                 this.pollTimer = undefined;
             }
             if (this.customPollTimer) {
-                clearTimeout(this.customPollTimer);
+                this.clearTimeout(this.customPollTimer);
                 this.customPollTimer = undefined;
             }
             callback();
@@ -491,7 +491,7 @@ export class NibeRestApi extends utils.Adapter {
 
     private scheduleNextPoll(connectionLost = false): void {
         if (this.pollTimer) {
-            clearTimeout(this.pollTimer);
+            this.clearTimeout(this.pollTimer);
         }
         const configuredSeconds = Math.min(Math.max(Number(this.config.pollInterval) || 1800, 10), 86_400);
         const intervalSeconds = connectionLost
@@ -504,7 +504,7 @@ export class NibeRestApi extends utils.Adapter {
 
     private scheduleNextCustomPoll(): void {
         if (this.customPollTimer) {
-            clearTimeout(this.customPollTimer);
+            this.clearTimeout(this.customPollTimer);
         }
         this.customPollTimer = this.setTimeout(() => {
             void this.runCustomPointPolls();
@@ -887,7 +887,7 @@ export class NibeRestApi extends utils.Adapter {
         });
         await this.upsertState(`${devicePath}.aidMode`, {
             name: "Aid mode",
-            role: "state",
+            role: "text",
             type: "string",
             read: true,
             write: true,
@@ -899,7 +899,7 @@ export class NibeRestApi extends utils.Adapter {
         });
         await this.upsertState(`${devicePath}.smartMode`, {
             name: "Smart mode",
-            role: "state",
+            role: "text",
             type: "string",
             read: true,
             write: true,
@@ -1791,11 +1791,11 @@ export class NibeRestApi extends utils.Adapter {
             );
 
             request.on("error", error => fail(error instanceof Error ? error.message : String(error)));
-            const totalTimeout = setTimeout(
+            const totalTimeout = this.setTimeout(
                 () => request.destroy(new Error("The response took too long")),
                 NibeRestApi.API_TOTAL_TIMEOUT_MS,
             );
-            request.on("close", () => clearTimeout(totalTimeout));
+            request.on("close", () => this.clearTimeout(totalTimeout));
             request.setTimeout(NibeRestApi.API_REQUEST_TIMEOUT_MS, () => {
                 request.destroy(
                     new Error(

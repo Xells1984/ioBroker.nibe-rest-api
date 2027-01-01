@@ -13,7 +13,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 - NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
 - SMO S40: hat die lokale REST API und sollte funktionieren, wurde mit diesem Adapter aber noch nicht getestet.
 - Nicht unterstützt: SMO 20, SMO 40 (ohne „S“) und die F-Serie, denn sie haben keine lokale REST API.
-- Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22 und 24.
+- Node.js 22, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22, 24 und 26.
 
 ## Installation
 
@@ -168,6 +168,8 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 - Bekannte Fehler in den Angaben der Firmware korrigiert: **PV-Leistung (Punkt 29258) war 100-fach zu hoch**, maximale Verdichterfrequenz (259) 100-fach zu niedrig, Mindestwert der Stopptemperatur für die periodische Brauchwassererhöhung (3702) 5,5 statt 55 °C
 - Anfragen werden nacheinander gesendet, weil gleichzeitige Anfragen die Verbindung stören können
 - Notbetrieb und Smart Mode werden auch in der Schreibweise gesendet, die manche Firmware erwartet
+- Einstellungsseite in alle Sprachen von ioBroker übersetzt
+- **Node.js 22 oder neuer ist erforderlich**
 
 ### 0.1.8 (01.01.2027)
 
@@ -270,7 +272,7 @@ Dieser Fork und das Original stehen unter der MIT-Lizenz. Kurz gesagt: Du darfst
 
 MIT License
 
-Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>
+Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>  
 Copyright (c) 2027 Xells1984 <https://github.com/Xells1984>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
