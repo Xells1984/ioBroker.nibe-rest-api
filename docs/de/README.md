@@ -82,8 +82,9 @@ Eine eigene Liste aller REST-Datenpunkte von NIBE ist uns nicht bekannt. Die API
 
 Zu fast jedem Punkt gehört ein Modbus-Register. Es steht in der Beschreibung des Datenpunkts, z. B. `Modbus register: 1 (input)`. Damit findest du den Punkt in den Modbus-Unterlagen von NIBE:
 
-- [Technische Information Modbus S-Serie (PDF, Englisch)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) mit den wichtigsten Registern
-- Vollständige Liste deiner Anlage: USB-Stick an der Wärmepumpe einstecken, Menü 7.5.9 öffnen und „Alle Register exportieren“ wählen. Du erhältst eine CSV-Datei.
+- [Technische Information Modbus S-Serie (PDF, Englisch, Ausgabe TIF EN 2512 von 2025)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) mit den wichtigsten Registern. Eine feste Übersichtsseite dafür gibt es bei NIBE offenbar nicht. Ist der Link veraltet, suche nach der Dokumentnummer `M12676EN`.
+- Vollständige Liste deiner Anlage: USB-Stick an der Wärmepumpe einstecken, Menü 7.5.9 öffnen und „Alle Register exportieren“ wählen. Du erhältst eine CSV-Datei, die genau zu deiner Firmware passt.
+- [NIBE-Handbücher](https://www.nibe.eu/de-de/support/handbuecher) für alle Modelle, ohne das Modbus-Dokument
 - [Änderungen der Firmware (PDF, Englisch)](https://www.nibe.eu/webdav/files/myuplink_changelog/nibe-n.pdf)
 
 **Achtung:** Punkt-ID und Modbus-Register sind verschiedene Nummern. Die Außentemperatur (BT1) hat z. B. die Punkt-ID 4, aber das Modbus-Register 1. Input- und Holding-Register werden getrennt gezählt. Modbus muss dafür nicht aktiviert sein.

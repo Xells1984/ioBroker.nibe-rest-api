@@ -85,6 +85,7 @@
     "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.": "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.",
     "Local connection for NIBE S-series heat pumps": "Local connection for NIBE S-series heat pumps",
     "Independent community project, not affiliated with NIBE.": "Independent community project, not affiliated with NIBE.",
-    "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list (PDF):": "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list (PDF):",
-    "NIBE Modbus S-series": "NIBE Modbus S-series"
+    "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.": "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.",
+    "NIBE Modbus S-series (PDF, edition 2512 from 2025)": "NIBE Modbus S-series (PDF, edition 2512 from 2025)",
+    "NIBE manuals": "NIBE manuals"
 }

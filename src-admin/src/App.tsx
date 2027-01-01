@@ -59,6 +59,8 @@ const DELETE_PROFILE_TARGET_UNSELECTED = "__select_profile__";
 const NO_ENABLED_DEVICES_MARKER = "__none__";
 const MODBUS_LIST_URL =
     "https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf";
+const MANUALS_URL = "https://www.nibe.eu";
+const MANUALS_URL_DE = "https://www.nibe.eu/de-de/support/handbuecher";
 const SECRET_FIELDS = ["password", "basicAuth"];
 
 type IntervalProfile = ioBroker.CustomPollIntervalConfig;
@@ -1368,14 +1370,23 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     )}
                     <Box sx={{ mt: 0.5 }}>
                         {I18n.t(
-                            "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list (PDF):",
-                        )}{" "}
+                            "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.",
+                        )}
+                    </Box>
+                    <Box sx={{ mt: 0.5, display: "flex", flexWrap: "wrap", columnGap: 3 }}>
                         <Link
                             href={MODBUS_LIST_URL}
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            {I18n.t("NIBE Modbus S-series")}
+                            {I18n.t("NIBE Modbus S-series (PDF, edition 2512 from 2025)")}
+                        </Link>
+                        <Link
+                            href={I18n.getLanguage() === "de" ? MANUALS_URL_DE : MANUALS_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {I18n.t("NIBE manuals")}
                         </Link>
                     </Box>
                 </Alert>

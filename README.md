@@ -88,8 +88,9 @@ We are not aware of a dedicated list of all REST data points published by NIBE. 
 
 Almost every point belongs to a Modbus register. It is shown in the description of the data point, e.g. `Modbus register: 1 (input)`, and can be looked up in the Modbus documentation of NIBE:
 
-- [Technical information Modbus S-series (PDF)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) with the most important registers
-- Complete list of your system: insert a USB memory into the heat pump, open menu 7.5.9 and select "Export all registers". You get a CSV file.
+- [Technical information Modbus S-series (PDF, edition TIF EN 2512 from 2025)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) with the most important registers. NIBE does not seem to offer a permanent overview page for it. If the link is outdated, search for the document number `M12676EN`.
+- Complete list of your system: insert a USB memory into the heat pump, open menu 7.5.9 and select "Export all registers". You get a CSV file that exactly matches your firmware.
+- [NIBE manuals](https://www.nibe.eu/de-de/support/handbuecher) for all models (German page), without the Modbus document
 - [Firmware changes (PDF)](https://www.nibe.eu/webdav/files/myuplink_changelog/nibe-n.pdf)
 
 **Attention:** Point ID and Modbus register are different numbers. The outdoor temperature (BT1), for example, has the point ID 4, but the Modbus register 1. Input and holding registers are counted separately. Modbus does not have to be enabled for this.
