@@ -2,27 +2,33 @@
 
 # ioBroker.nibe-rest-api
 
-[![NPM version](https://img.shields.io/npm/v/iobroker.nibe-rest-api.svg)](https://www.npmjs.com/package/iobroker.nibe-rest-api)
-[![Downloads](https://img.shields.io/npm/dm/iobroker.nibe-rest-api.svg)](https://www.npmjs.com/package/iobroker.nibe-rest-api)
-![Number of Installations](https://iobroker.live/badges/nibe-rest-api-installed.svg)
-![Current version in stable repository](https://iobroker.live/badges/nibe-rest-api-stable.svg)
+**[Deutsche Anleitung](docs/de/README.md)**
 
-[![NPM](https://nodei.co/npm/iobroker.nibe-rest-api.png?downloads=true)](https://nodei.co/npm/iobroker.nibe-rest-api/)
+Read and write data points of NIBE S-series heat pumps via their local REST API. No cloud connection is required.
 
-**Tests:** ![Test and Release](https://github.com/maxik690/ioBroker.nibe-rest-api/workflows/Test%20and%20Release/badge.svg)
+This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/ioBroker.nibe-rest-api) with fixes for writing, error handling and security. The npm package `iobroker.nibe-rest-api` contains the original, not this fork.
 
-## nibe-rest-api adapter for ioBroker
+## Requirements
 
-Read and write datapoints of your Nibe Heatpump via REST API (integrated from Firmware 4.6.4). Developed with my Nibe S1155.
+- NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155.
+- Node.js 20, js-controller 6.0.11 and admin 7.6.20 or newer
+
+## Installation
+
+1. Enable the local REST API on the heat pump (usually menu 7.5.15) and note address, username and password. Select read-only if you do not need to write.
+2. Create an ioBroker backup.
+3. In ioBroker admin, enable the expert mode and install the adapter from a custom URL: `https://github.com/Xells1984/ioBroker.nibe-rest-api`
+4. Create an instance, enter the connection settings and save.
+5. Open the settings again, click "Refresh discovery", select the required points and save.
+6. Recommended: copy the certificate fingerprint from the log to the settings.
 
 ## Configuration
 
-Configure the adapter with the URL of your local NIBE API, for example `https://192.168.2.107:8443`.
-
-- `Username` and `Password`: Used for HTTP Basic authentication.
+- `Username` and `Password`: Used for HTTP Basic authentication. Enter the password again when updating from 0.0.3.
 - `Basic auth hash`: Optional alternative to username/password. If set, it is sent directly after `Basic `. Stored encrypted since 0.1.0. If you update from an older version, enter it again.
 - `Poll interval`: Interval of the complete poll in seconds (default 1800). Use custom poll intervals for single points that are needed more often.
-- `Device IDs`: Optional comma-separated device indexes or serial numbers. Empty means all devices.
+- `Write lock interval`: Minimum time in seconds between two writes to the same point (default 120, `0` disables it).
+- `Custom poll intervals`: Profiles with a shorter interval (at least 5 seconds) for single points.
 - `Ignore TLS certificate errors`: Helpful for local/self-signed HTTPS certificates.
 - `Certificate fingerprint`: Optional, recommended. Only the device with this SHA-256 fingerprint is accepted, and credentials are not sent to any other device. While certificate errors are ignored and no fingerprint is set, the adapter logs the current fingerprint after startup.
 - `Fetch notifications`: Reads active alarms and exposes them as JSON.
@@ -51,105 +57,30 @@ Writable values from the NIBE API are exposed as writable ioBroker states. Writi
 - Keep the write lock interval. Frequent writes may wear out the memory of the heat pump.
 - Set the local REST API of the heat pump to read-only if you do not need to write values.
 
-## Developer manual
+## Credentials and updates
 
-This section is intended for the developer. It can be deleted later.
+- The settings are stored in the ioBroker object database (`system.adapter.nibe-rest-api.<instance>`), not in the adapter files. They are kept when the adapter is updated and deleted together with the instance.
+- Password and `Basic auth hash` are encrypted with the secret of the ioBroker installation. This secret is stored in the same database and is part of every backup, so keep backups safe.
+- Never make port 8443 of the heat pump accessible from the internet.
 
-### DISCLAIMER
+## Troubleshooting
 
-Please make sure that you consider copyrights and trademarks when you use names or logos of a company and add a disclaimer to your README.
-You can check other adapters for examples or ask in the developer community. Using a name or logo of a company without permission may cause legal problems for you.
+| Problem | Solution |
+| --- | --- |
+| Login fails after an update from 0.0.3 | Enter the credentials again and save. |
+| "Certificate fingerprint does not match" | The certificate has changed, e.g. after a firmware update. Check the address, then enter the new fingerprint from the log. |
+| "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
+| Value jumps back after writing | The heat pump did not apply it. Check if write access is enabled for the REST API. |
 
-### Getting started
-
-You are almost done, only a few steps left:
-
-1. Create a new repository on GitHub with the name `ioBroker.nibe-rest-api`
-
-1. Push all files to the GitHub repo. The creator has already set up the local repository for you:
-    ```bash
-    git push origin main
-    ```
-1. Add a new secret under https://github.com/maxik690/ioBroker.nibe-rest-api/settings/secrets. It must be named `AUTO_MERGE_TOKEN` and contain a personal access token with push access to the repository, e.g. yours. You can create a new token under https://github.com/settings/tokens.
-
-1. Head over to [src/main.ts](src/main.ts) and start programming!
-
-### Best Practices
-
-We've collected some [best practices](https://github.com/ioBroker/ioBroker.repositories#development-and-coding-best-practices) regarding ioBroker development and coding in general. If you're new to ioBroker or Node.js, you should
-check them out. If you're already experienced, you should also take a look at them - you might learn something new :)
-
-### State Roles
-
-When creating state objects, it is important to use the correct role for the state. The role defines how the state should be interpreted by visualizations and other adapters. For a list of available roles and their meanings, please refer to the [state roles documentation](https://www.iobroker.net/#en/documentation/dev/stateroles.md).
-
-**Important:** Do not invent your own custom role names. If you need a role that is not part of the official list, please contact the ioBroker developer community for guidance and discussion about adding new roles.
-
-### Scripts in `package.json`
-
-Several npm scripts are predefined for your convenience. You can run them using `npm run <scriptname>`
-| Script name | Description |
-|-------------|-------------|
-| `build` | Compile the TypeScript sources. |
-| `watch` | Compile the TypeScript sources and watch for changes. |
-| `test:ts` | Executes the tests you defined in `*.test.ts` files. |
-| `test:package` | Ensures your `package.json` and `io-package.json` are valid. |
-| `test:integration` | Tests the adapter startup with an actual instance of ioBroker. |
-| `test` | Performs a minimal test run on package files and your tests. |
-| `check` | Performs a type-check on your code (without compiling anything). |
-| `lint` | Runs `ESLint` to check your code for formatting errors and potential bugs. |
-| `translate` | Translates texts in your adapter to all required languages, see [`@iobroker/adapter-dev`](https://github.com/ioBroker/adapter-dev#manage-translations) for more details. |
-| `release` | Creates a new release, see [`@alcalzone/release-script`](https://github.com/AlCalzone/release-script#usage) for more details. |
-
-### Configuring the compilation
-
-The adapter template uses [esbuild](https://esbuild.github.io/) to compile TypeScript and/or React code. You can configure many compilation settings
-either in `tsconfig.json` or by changing options for the build tasks. These options are described in detail in the
-[`@iobroker/adapter-dev` documentation](https://github.com/ioBroker/adapter-dev#compile-adapter-files).
-
-### Writing tests
-
-When done right, testing code is invaluable, because it gives you the
-confidence to change your code while knowing exactly if and when
-something breaks. A good read on the topic of test-driven development
-is https://hackernoon.com/introduction-to-test-driven-development-tdd-61a13bc92d92.
-Although writing tests before the code might seem strange at first, but it has very
-clear upsides.
-
-The template provides you with basic tests for the adapter startup and package files.
-It is recommended that you add your own tests into the mix.
-
-### Publishing the adapter
-
-Using GitHub Actions, you can enable automatic releases on npm whenever you push a new git tag that matches the form
-`v<major>.<minor>.<patch>`. We **strongly recommend** that you do. The necessary steps are described in `.github/workflows/test-and-release.yml`.
-
-Since you installed the release script, you can create a new
-release simply by calling:
+## Development
 
 ```bash
-npm run release
+npm ci
+npm run check
+npm run lint
+npm test
+npm run build
 ```
-
-Additional command line options for the release script are explained in the
-[release-script documentation](https://github.com/AlCalzone/release-script#command-line).
-
-To get your adapter released in ioBroker, please refer to the documentation
-of [ioBroker.repositories](https://github.com/ioBroker/ioBroker.repositories#requirements-for-adapter-to-get-added-to-the-latest-repository).
-
-### Test the adapter manually with dev-server
-
-Since you set up `dev-server`, you can use it to run, test and debug your adapter.
-
-You may start `dev-server` by calling from your dev directory:
-
-```bash
-dev-server watch
-```
-
-The ioBroker.admin interface will then be available at http://localhost:undefined/
-
-Please refer to the [`dev-server` documentation](https://github.com/ioBroker/dev-server#command-line) for more details.
 
 ## Acknowledgements
 
@@ -161,6 +92,12 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.1 (2027-01-01)
+
+- Fixed: password and `Basic auth hash` are now stored encrypted. Before, the password was saved as plain text and then became unusable, because ioBroker tried to decrypt it
+- Complete German translation of the settings page, new documentation (English and German)
+- Settings page: improved layout on phones
+
 ### 0.1.0 (2027-01-01)
 
 - Validate values before writing: limits, empty values, switches and device modes
@@ -169,7 +106,7 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
 - A connection lost during a response no longer stops polling
 - Points missing in a response are flagged instead of deleted
 - Write lock: `0` disables it, parallel writes can no longer bypass it
-- Security: optional certificate pinning, `Basic auth hash` is stored encrypted
+- Security: optional certificate pinning
 - Security: stored credentials are only sent to the configured address, and only via https
 - Removed a config handler that used the still encrypted password until the restart
 - Made the unit tests executable and extended them

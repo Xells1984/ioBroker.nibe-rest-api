@@ -55,6 +55,7 @@ const DEFAULT_DISCOVERY_ROWS_PER_PAGE = 20;
 const DISCOVERY_ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100, 200];
 const DELETE_PROFILE_TARGET_UNSELECTED = "__select_profile__";
 const NO_ENABLED_DEVICES_MARKER = "__none__";
+const SECRET_FIELDS = ["password", "basicAuth"];
 
 type IntervalProfile = ioBroker.CustomPollIntervalConfig;
 type DiscoveredPoint = ioBroker.DiscoveredPointConfig;
@@ -264,7 +265,6 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         super(props, {
             ...props,
             adapterName: "nibe-rest-api",
-            encryptedFields: ["password", "basicAuth"],
             doNotLoadAllObjects: true,
             doNotLoadACL: true,
             translations: {
@@ -405,8 +405,24 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         };
     }
 
-    public override onPrepareLoad(settings: Record<string, unknown>, encryptedNative?: string[]): void {
-        super.onPrepareLoad(settings, encryptedNative);
+    /**
+     * XOR with the ioBroker secret is its own inverse, and js-controller decrypts this format when the adapter starts.
+     * Values in the newer AES format cannot be read by the browser and are kept unchanged.
+     *
+     * @param settings Settings whose secrets are converted in place.
+     */
+    private toggleSecretEncryption(settings: Record<string, unknown>): void {
+        for (const field of SECRET_FIELDS) {
+            const value = settings[field];
+            if (typeof value === "string" && value && !value.startsWith("$/aes-192-cbc:")) {
+                settings[field] = this.encrypt(value);
+            }
+        }
+    }
+
+    public override onPrepareLoad(settings: Record<string, unknown>): void {
+        // Do not call super: it would decrypt fields twice that are listed in encryptedFields and encryptedNative.
+        this.toggleSecretEncryption(settings);
         const normalized = this.normalizeLoadedNative(settings);
         Object.keys(settings).forEach(key => delete settings[key]);
         Object.assign(settings, normalized);
@@ -416,12 +432,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         const prepared = this.prepareNativeForSave(settings);
         Object.keys(settings).forEach(key => delete settings[key]);
         Object.assign(settings, prepared);
+        this.toggleSecretEncryption(settings);
         return true;
-    }
-
-    public override onLoadConfig(newNative: Record<string, unknown>): void {
-        this.onPrepareLoad(newNative, ["password", "basicAuth"]);
-        super.onLoadConfig(newNative);
     }
 
     public override componentWillUnmount(): void {
@@ -1034,9 +1046,9 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         return (
             <Paper sx={{ p: 2.5, borderRadius: 2.5 }}>
                 <Stack
-                    direction="row"
+                    direction={{ xs: "column", sm: "row" }}
                     justifyContent="space-between"
-                    alignItems="center"
+                    alignItems={{ xs: "stretch", sm: "center" }}
                     spacing={2}
                     sx={{ mb: 2 }}
                 >
