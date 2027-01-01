@@ -13,7 +13,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 - NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
 - SMO S40: hat die lokale REST API und sollte funktionieren, wurde mit diesem Adapter aber noch nicht getestet.
 - Nicht unterstützt: SMO 20, SMO 40 (ohne „S“) und die F-Serie, denn sie haben keine lokale REST API.
-- Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22 und 24.
+- Node.js 22, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22, 24 und 26.
 
 ## Installation
 
@@ -99,6 +99,10 @@ Zu fast jedem Punkt gehört ein Modbus-Register. Es steht in der Beschreibung de
 
 **Achtung:** Punkt-ID und Modbus-Register sind verschiedene Nummern. Die Außentemperatur (BT1) hat z. B. die Punkt-ID 4, aber das Modbus-Register 1. Input- und Holding-Register werden getrennt gezählt. Modbus muss dafür nicht aktiviert sein.
 
+### Werte ohne Fühler
+
+Punkte von Fühlern, die nicht angeschlossen sind, haben keinen Wert (`null`) und den Qualitätscode `0x82`. Nicht mehr aktualisierte Werte behalten den letzten Stand mit dem Qualitätscode `0x42`.
+
 ### Aufzeichnungen zuletzt einrichten
 
 Bis zur ersten gespeicherten Punktsuche heißt der Ordner wie die Seriennummer, danach wie das Gerät. Ändert sich der Ordner, werden die Datenpunkte neu angelegt. Führe deshalb zuerst die Punktsuche aus, wähle die Punkte und lege den Anzeigenamen fest. Richte erst danach Skripte und Aufzeichnungen ein.
@@ -109,8 +113,9 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 
 ## Werte schreiben
 
-- Zahlen müssen innerhalb der Grenzen liegen, die die Wärmepumpe meldet. Leere Werte und Wahrheitswerte (`true`/`false`) werden abgelehnt.
-- Schalter akzeptieren nur `true`, `false`, `1` und `0`.
+- Zahlen müssen innerhalb der Grenzen liegen, die die Wärmepumpe meldet. Leere Werte werden abgelehnt.
+- Schalter sind meist Zahlen mit den Werten `0` und `1`. Sie nehmen auch `true` und `false` an.
+- Uhrzeiten schreibst du als Text, z. B. `01:30`. Manche Firmware übernimmt sie möglicherweise nicht, dann steht eine Warnung im Log.
 - Schlägt das Schreiben fehl oder übernimmt die Wärmepumpe den Wert nicht, erscheint wieder der letzte echte Wert, und im Log steht eine Meldung.
 - Behalte die Schreibsperre bei. Häufiges Schreiben kann den Speicher der Wärmepumpe abnutzen.
 - Stelle die REST API an der Wärmepumpe auf „nur lesen“, wenn du nichts schreiben möchtest.
@@ -147,11 +152,24 @@ Herzlichen Dank an Maximilian Kramer ([maxik690](https://github.com/maxik690)). 
 
 Das Originalprojekt dankt Matthias Kleine von haus-automatisierung.com für Inspiration und wertvolle Hinweise rund um ioBroker und andere Themen der Hausautomatisierung.
 
+Die Home-Assistant-Projekte [nibe-smo-mqtt-bridge](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge), [ha-nibe-local-rest-api](https://github.com/haladam/ha-nibe-local-rest-api) und [HA-Nibe-Local-REST-API](https://github.com/AndiHOK91/HA-Nibe-Local-REST-API) haben Eigenheiten der NIBE-Schnittstelle dokumentiert, die bei Korrekturen dieses Adapters geholfen haben. Code wurde daraus nicht übernommen.
+
 ## Einsatz von KI
 
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.9 (01.01.2027)
+
+- Nicht angeschlossene Fühler haben keinen Wert mehr statt -3276,8
+- Uhrzeiten und Daten werden angezeigt (vorher leer), Uhrzeiten lassen sich schreiben, z. B. `01:30`
+- Schalter, die als Zahl von 0 bis 1 gemeldet werden, nehmen `true` und `false` an
+- Bekannte Fehler in den Angaben der Firmware korrigiert: **PV-Leistung (Punkt 29258) war 100-fach zu hoch**, maximale Verdichterfrequenz (259) 100-fach zu niedrig, Mindestwert der Stopptemperatur für die periodische Brauchwassererhöhung (3702) 5,5 statt 55 °C
+- Anfragen werden nacheinander gesendet, weil gleichzeitige Anfragen die Verbindung stören können
+- Notbetrieb und Smart Mode werden auch in der Schreibweise gesendet, die manche Firmware erwartet
+- Einstellungsseite in alle Sprachen von ioBroker übersetzt
+- **Node.js 22 oder neuer ist erforderlich**
 
 ### 0.1.8 (01.01.2027)
 
@@ -254,7 +272,7 @@ Dieser Fork und das Original stehen unter der MIT-Lizenz. Kurz gesagt: Du darfst
 
 MIT License
 
-Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>
+Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>  
 Copyright (c) 2027 Xells1984 <https://github.com/Xells1984>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

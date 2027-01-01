@@ -22,6 +22,9 @@ class Adapter extends EventEmitter {
     setTimeout(callback, ms) {
         return setTimeout(callback, ms).unref();
     }
+    clearTimeout(timer) {
+        clearTimeout(timer);
+    }
     async setState(id, state) {
         this.states.set(id, { ...state });
     }
