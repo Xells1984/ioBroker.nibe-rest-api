@@ -72,6 +72,7 @@ type KnownDevice = { deviceId: string; deviceName: string; enabled: boolean };
 interface AppState extends GenericAppState {
     discoveryLoading: boolean;
     discoveryStatus: string;
+    discoveryFailed: boolean;
     discoveryUiReady: boolean;
     search: string;
     searchDebounced: string;
@@ -296,6 +297,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             ...this.state,
             discoveryLoading: false,
             discoveryStatus: "",
+            discoveryFailed: false,
             discoveryUiReady: false,
             search: "",
             searchDebounced: "",
@@ -567,7 +569,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 deviceId,
                 deviceName:
                     objectNames.get(deviceId)?.deviceName?.trim() || discoveredNames.get(deviceId)?.trim() || deviceId,
-                configuredDisplayName: configuredNames.get(deviceId)?.trim() || "",
+                // Not trimmed, otherwise a space could not be typed between two words
+                configuredDisplayName: configuredNames.get(deviceId) || "",
                 enabled:
                     objectNames.get(deviceId)?.enabled ??
                     (noDeviceEnabled ? false : configuredIdSet.size === 0 ? true : configuredIdSet.has(deviceId)),
@@ -804,6 +807,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
         this.setState({
             discoveryLoading: true,
+            discoveryFailed: false,
             discoveryStatus: I18n.t("Discovery running..."),
         });
 
@@ -868,6 +872,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         } catch (error) {
             this.setState({
                 discoveryLoading: false,
+                discoveryFailed: true,
                 discoveryStatus: error instanceof Error ? error.message : String(error),
             });
         }
@@ -1215,7 +1220,9 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
                 {this.state.discoveryStatus ? (
                     <Alert
-                        severity={this.state.discoveryLoading ? "info" : "success"}
+                        severity={
+                            this.state.discoveryLoading ? "info" : this.state.discoveryFailed ? "error" : "success"
+                        }
                         sx={{ mb: 2 }}
                     >
                         {this.state.discoveryStatus}

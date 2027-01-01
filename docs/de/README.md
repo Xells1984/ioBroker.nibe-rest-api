@@ -13,7 +13,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 - NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
 - SMO S40: hat die lokale REST API und sollte funktionieren, wurde mit diesem Adapter aber noch nicht getestet.
 - Nicht unterstützt: SMO 20, SMO 40 (ohne „S“) und die F-Serie, denn sie haben keine lokale REST API.
-- Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer
+- Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer. Automatisch getestet wird mit Node.js 22 und 24.
 
 ## Installation
 
@@ -23,6 +23,10 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 4. Lege eine Instanz an, trage die Verbindungsdaten ein und speichere.
 5. Öffne die Einstellungen erneut, klicke auf „Punkte suchen“, wähle die benötigten Punkte aus und speichere.
 6. Empfohlen: Übernimm den Zertifikats-Fingerabdruck aus dem Log in die Einstellungen.
+
+### Aktualisieren
+
+Lege ein Backup an und installiere den Adapter erneut über dieselbe eigene URL. Updates werden nicht automatisch angeboten, weil dieser Fork nicht im ioBroker-Repository steht. Einstellungen, Zugangsdaten und Datenpunkte bleiben erhalten. Prüfe danach, ob die Instanz die neue Version zeigt und `info.connection` auf `true` steht.
 
 ## Einstellungen
 
@@ -121,7 +125,7 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 
 | Problem | Lösung |
 | --- | --- |
-| Anmeldung schlägt nach einem Update von 0.0.3 fehl | Zugangsdaten neu eingeben und speichern. |
+| Anmeldung schlägt nach einem Update von 0.0.3 oder 0.1.0 fehl | Zugangsdaten neu eingeben und speichern. |
 | „Certificate fingerprint does not match“ | Das Zertifikat hat sich geändert, z. B. nach einem Firmware-Update. Prüfe die Adresse und übernimm dann den neuen Fingerabdruck aus dem Log. |
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | „HTTP 403“ beim Schreiben | Die lokale REST API steht vermutlich auf „nur lesen“. Prüfe Menü 7.5.15 an der Wärmepumpe. |
@@ -148,6 +152,13 @@ Das Originalprojekt dankt Matthias Kleine von haus-automatisierung.com für Insp
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.8 (in Arbeit)
+
+- Eine unerwartete Antwort ohne Geräteliste wird als Fehler gemeldet und nicht mehr als erfolgreiche Verbindung
+- Ein Anzeigename mit Punkt am Ende hält die Abfrage nicht mehr an
+- Einstellungsseite: Leerzeichen im Anzeigenamen lassen sich eintippen, eine fehlgeschlagene Punktsuche wird als Fehler angezeigt
+- Unbenutzte Funktionen entfernt, Anleitung um Aktualisierung und getestete Node.js-Versionen ergänzt
 
 ### 0.1.7 (01.01.2027)
 

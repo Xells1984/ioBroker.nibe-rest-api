@@ -13,7 +13,7 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 - NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155. Reading is also confirmed with a S1255-6.
 - SMO S40: has the local REST API and should work, but has not been tested with this adapter yet.
 - Not supported: SMO 20, SMO 40 (without "S") and the F-series, because they have no local REST API.
-- Node.js 20, js-controller 6.0.11 and admin 7.6.20 or newer
+- Node.js 20, js-controller 6.0.11 and admin 7.6.20 or newer. Tested automatically with Node.js 22 and 24.
 
 ## Installation
 
@@ -23,6 +23,10 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 4. Create an instance, enter the connection settings and save.
 5. Open the settings again, click "Refresh discovery", select the required points and save.
 6. Recommended: copy the certificate fingerprint from the log to the settings.
+
+### Update
+
+Create a backup and install the adapter again from the same custom URL. Updates are not offered automatically, because this fork is not part of the ioBroker repository. Settings, credentials and data points are kept. Afterwards, check that the instance shows the new version and `info.connection` is `true`.
 
 ## Configuration
 
@@ -123,7 +127,7 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 
 | Problem | Solution |
 | --- | --- |
-| Login fails after an update from 0.0.3 | Enter the credentials again and save. |
+| Login fails after an update from 0.0.3 or 0.1.0 | Enter the credentials again and save. |
 | "Certificate fingerprint does not match" | The certificate has changed, e.g. after a firmware update. Check the address, then enter the new fingerprint from the log. |
 | "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
 | "HTTP 403" when writing | The local REST API is probably set to read-only. Check menu 7.5.15 on the heat pump. |
@@ -155,6 +159,14 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.8 (work in progress)
+
+- An unexpected response without a device list is reported as an error instead of a successful connection
+- A display name with a dot at the end no longer stops polling
+- Settings page: spaces can be typed in the display name, a failed discovery is shown as an error
+- Removed unused functions, documentation about updates and the tested Node.js versions
+
 ### 0.1.7 (2027-01-01)
 
 - Clear hint if the heat pump refuses a write because the local REST API is set to read-only (HTTP 403)

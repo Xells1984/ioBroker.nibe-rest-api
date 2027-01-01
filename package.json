@@ -1,6 +1,6 @@
 {
   "name": "iobroker.nibe-rest-api",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Read and write data points of NIBE S-series heat pumps via the local REST API, without cloud (firmware 4.6.4 or newer).",
   "author": {
     "name": "Maximilian Kramer",
@@ -65,7 +65,6 @@
     "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
     "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
     "build/",
-    "www/",
     "io-package.json",
     "LICENSE",
     "admin/THIRD_PARTY_LICENSES.md"

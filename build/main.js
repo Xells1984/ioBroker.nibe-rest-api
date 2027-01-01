@@ -236,7 +236,7 @@ class NibeRestApi extends utils.Adapter {
     }
   }
   async onMessage(obj) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e;
     if (!obj.command) {
       return;
     }
@@ -262,22 +262,9 @@ class NibeRestApi extends utils.Adapter {
         this.sendMessageResponse(obj, catalog);
         return;
       }
-      if (obj.command === "getPointOptions") {
-        const payload = this.isRecord(obj.message) ? obj.message : {};
-        const deviceId = (_f = this.readString(payload.deviceId)) == null ? void 0 : _f.trim();
-        const options = await this.getDiscoveredPointOptions(deviceId);
-        this.sendMessageResponse(obj, options);
-        return;
-      }
       if (obj.command === "getKnownDevices") {
         const devices = await this.getKnownDevicesFromObjects();
         this.sendMessageResponse(obj, devices);
-        return;
-      }
-      if (obj.command === "getIntervalProfileOptions") {
-        this.log.debug(`Received admin message getIntervalProfileOptions from ${(_g = obj.from) != null ? _g : "unknown"}`);
-        const options = this.getIntervalProfileOptions();
-        this.sendMessageResponse(obj, options);
       }
     } catch (error) {
       this.log.debug(
@@ -312,7 +299,6 @@ class NibeRestApi extends utils.Adapter {
     }, 1e3);
   }
   async pollApi() {
-    var _a, _b, _c;
     this.log.debug("pollApi started");
     if (this.pollInProgress) {
       this.log.debug("Polling still running, skipping this cycle");
@@ -328,9 +314,9 @@ class NibeRestApi extends utils.Adapter {
       const devicesResponse = await this.apiRequest({ path: "/api/v1/devices" });
       this.log.debug("pollApi received /api/v1/devices response");
       const devicesResponseDurationMs = Math.round(this.now() - devicesRequestStartedAt);
-      const devices = this.filterConfiguredDevices((_a = devicesResponse.devices) != null ? _a : []);
+      const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse));
       this.log.debug(
-        `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${(_c = (_b = devicesResponse.devices) == null ? void 0 : _b.length) != null ? _c : 0}`
+        `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices.length}`
       );
       for (const device of devices) {
         await this.syncDevice(device, devicesRequestStartedAt);
@@ -415,13 +401,12 @@ class NibeRestApi extends utils.Adapter {
     }
   }
   async buildDiscoveredPointCatalog(discoveryConfig) {
-    var _a;
     const cachedCatalog = await this.buildDiscoveredPointCatalogFromObjects();
     if (cachedCatalog.length && !(discoveryConfig == null ? void 0 : discoveryConfig.baseUrl)) {
       return cachedCatalog;
     }
     const devicesResponse = await this.apiRequest({ path: "/api/v1/devices" }, discoveryConfig);
-    const devices = this.filterConfiguredDevices((_a = devicesResponse.devices) != null ? _a : [], discoveryConfig == null ? void 0 : discoveryConfig.deviceIds);
+    const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse), discoveryConfig == null ? void 0 : discoveryConfig.deviceIds);
     const catalog = [];
     for (const device of devices) {
       const deviceId = device.product.serialNumber || String(device.deviceIndex);
@@ -506,13 +491,6 @@ class NibeRestApi extends utils.Adapter {
       (left, right) => left.deviceId.localeCompare(right.deviceId) || left.pointId - right.pointId || left.title.localeCompare(right.title)
     );
   }
-  async getDiscoveredPointOptions(deviceId) {
-    const catalog = await this.buildDiscoveredPointCatalog();
-    return catalog.filter((entry) => !deviceId || entry.deviceId === deviceId).map((entry) => ({
-      value: entry.pointId,
-      label: `${entry.pointId} - ${entry.title}${entry.unit ? ` (${entry.unit})` : ""}`
-    }));
-  }
   async getKnownDevicesFromObjects() {
     var _a, _b;
     const objects = await this.getAdapterObjectsAsync();
@@ -533,24 +511,17 @@ class NibeRestApi extends utils.Adapter {
       (left, right) => left.deviceName.localeCompare(right.deviceName) || left.deviceId.localeCompare(right.deviceId)
     );
   }
-  getIntervalProfileOptions() {
-    var _a;
-    return [
-      {
-        value: "",
-        label: "Full poll only"
-      },
-      ...((_a = this.config.customPollIntervals) != null ? _a : []).filter((entry) => {
-        var _a2;
-        return ((_a2 = entry.id) == null ? void 0 : _a2.trim()) && Number(entry.intervalSeconds) >= 5;
-      }).map((entry) => {
-        var _a2, _b, _c, _d;
-        return {
-          value: (_b = (_a2 = entry.id) == null ? void 0 : _a2.trim()) != null ? _b : "",
-          label: `${((_c = entry.name) == null ? void 0 : _c.trim()) || ((_d = entry.id) == null ? void 0 : _d.trim())} (${Number(entry.intervalSeconds)}s)`
-        };
-      })
-    ];
+  /**
+   * Another service at the address or a starting heat pump may answer without a device list. This must not count as
+   * a successful connection.
+   *
+   * @param response Response of /api/v1/devices.
+   */
+  getDeviceList(response) {
+    if (!Array.isArray(response == null ? void 0 : response.devices)) {
+      throw new ApiRequestError("Unexpected response of the API: no list of devices");
+    }
+    return response.devices;
   }
   filterConfiguredDevices(devices, deviceIdsOverride) {
     var _a;
@@ -690,7 +661,7 @@ class NibeRestApi extends utils.Adapter {
     });
     const pointsResponseDurationMs = Math.round(this.now() - pointsRequestStartedAt);
     if (!this.isRecord(points)) {
-      throw new Error("Unexpected response of the API: no list of points");
+      throw new ApiRequestError("Unexpected response of the API: no list of points");
     }
     const pointsPreparationStartedAt = Date.now();
     let skippedPoints = 0;
@@ -1690,7 +1661,7 @@ class NibeRestApi extends utils.Adapter {
     this.sendTo(obj.from, obj.command, response, obj.callback);
   }
   sanitizeSegment(value) {
-    return value.replace(this.FORBIDDEN_CHARS, "_");
+    return value.replace(this.FORBIDDEN_CHARS, "_").replace(/^\.+|\.+$|\.{2,}/g, "_");
   }
   normalizePointUnit(unit) {
     const normalizedUnit = String(unit || "").trim();

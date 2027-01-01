@@ -75,7 +75,7 @@ interface NotificationsResponse {
     alarms: NotificationEntry[];
 }
 
-type RequestMethod = "GET" | "POST" | "PATCH" | "DELETE";
+type RequestMethod = "GET" | "POST" | "PATCH";
 
 interface RequestOptions {
     method?: RequestMethod;
@@ -131,11 +131,6 @@ interface DiscoveredPointCatalogEntry {
     unit: string;
     stateId: string;
     currentValue: ioBroker.StateValue;
-}
-
-interface SelectOption {
-    value: string | number;
-    label: string;
 }
 
 interface KnownDeviceEntry {
@@ -441,24 +436,9 @@ export class NibeRestApi extends utils.Adapter {
                 return;
             }
 
-            if (obj.command === "getPointOptions") {
-                const payload = this.isRecord(obj.message) ? obj.message : {};
-                const deviceId = this.readString(payload.deviceId)?.trim();
-                const options = await this.getDiscoveredPointOptions(deviceId);
-                this.sendMessageResponse(obj, options);
-                return;
-            }
-
             if (obj.command === "getKnownDevices") {
                 const devices = await this.getKnownDevicesFromObjects();
                 this.sendMessageResponse(obj, devices);
-                return;
-            }
-
-            if (obj.command === "getIntervalProfileOptions") {
-                this.log.debug(`Received admin message getIntervalProfileOptions from ${obj.from ?? "unknown"}`);
-                const options = this.getIntervalProfileOptions();
-                this.sendMessageResponse(obj, options);
             }
         } catch (error) {
             this.log.debug(
@@ -517,9 +497,9 @@ export class NibeRestApi extends utils.Adapter {
             const devicesResponse = await this.apiRequest<DevicesResponse>({ path: "/api/v1/devices" });
             this.log.debug("pollApi received /api/v1/devices response");
             const devicesResponseDurationMs = Math.round(this.now() - devicesRequestStartedAt);
-            const devices = this.filterConfiguredDevices(devicesResponse.devices ?? []);
+            const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse));
             this.log.debug(
-                `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices?.length ?? 0}`,
+                `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices.length}`,
             );
 
             for (const device of devices) {
@@ -630,7 +610,7 @@ export class NibeRestApi extends utils.Adapter {
         }
 
         const devicesResponse = await this.apiRequest<DevicesResponse>({ path: "/api/v1/devices" }, discoveryConfig);
-        const devices = this.filterConfiguredDevices(devicesResponse.devices ?? [], discoveryConfig?.deviceIds);
+        const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse), discoveryConfig?.deviceIds);
         const catalog: DiscoveredPointCatalogEntry[] = [];
 
         for (const device of devices) {
@@ -747,16 +727,6 @@ export class NibeRestApi extends utils.Adapter {
         );
     }
 
-    private async getDiscoveredPointOptions(deviceId?: string): Promise<SelectOption[]> {
-        const catalog = await this.buildDiscoveredPointCatalog();
-        return catalog
-            .filter(entry => !deviceId || entry.deviceId === deviceId)
-            .map(entry => ({
-                value: entry.pointId,
-                label: `${entry.pointId} - ${entry.title}${entry.unit ? ` (${entry.unit})` : ""}`,
-            }));
-    }
-
     private async getKnownDevicesFromObjects(): Promise<KnownDeviceEntry[]> {
         const objects = await this.getAdapterObjectsAsync();
         const devices = new Map<string, string>();
@@ -786,19 +756,17 @@ export class NibeRestApi extends utils.Adapter {
             );
     }
 
-    private getIntervalProfileOptions(): SelectOption[] {
-        return [
-            {
-                value: "",
-                label: "Full poll only",
-            },
-            ...(this.config.customPollIntervals ?? [])
-                .filter(entry => entry.id?.trim() && Number(entry.intervalSeconds) >= 5)
-                .map(entry => ({
-                    value: entry.id?.trim() ?? "",
-                    label: `${entry.name?.trim() || entry.id?.trim()} (${Number(entry.intervalSeconds)}s)`,
-                })),
-        ];
+    /**
+     * Another service at the address or a starting heat pump may answer without a device list. This must not count as
+     * a successful connection.
+     *
+     * @param response Response of /api/v1/devices.
+     */
+    private getDeviceList(response: DevicesResponse | undefined): DeviceSummary[] {
+        if (!Array.isArray(response?.devices)) {
+            throw new ApiRequestError("Unexpected response of the API: no list of devices");
+        }
+        return response.devices;
     }
 
     private filterConfiguredDevices(devices: DeviceSummary[], deviceIdsOverride?: string): DeviceSummary[] {
@@ -957,7 +925,7 @@ export class NibeRestApi extends utils.Adapter {
         });
         const pointsResponseDurationMs = Math.round(this.now() - pointsRequestStartedAt);
         if (!this.isRecord(points)) {
-            throw new Error("Unexpected response of the API: no list of points");
+            throw new ApiRequestError("Unexpected response of the API: no list of points");
         }
         const pointsPreparationStartedAt = Date.now();
 
@@ -2197,7 +2165,8 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private sanitizeSegment(value: string): string {
-        return value.replace(this.FORBIDDEN_CHARS, "_");
+        // ioBroker rejects IDs with a dot at the end, and consecutive dots would create levels without a name.
+        return value.replace(this.FORBIDDEN_CHARS, "_").replace(/^\.+|\.+$|\.{2,}/g, "_");
     }
 
     private normalizePointUnit(unit: string | undefined | null): string {

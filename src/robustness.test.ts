@@ -201,6 +201,26 @@ describe("robustness", () => {
         expect(adapter.states.get("devices.S9.points.readOnly.Outdoor").val).to.equal(5.5);
     });
 
+    it("reports an unexpected response as an error and retries soon", async () => {
+        for (const response of ["<html>", {}, "empty"]) {
+            const delays: number[] = [];
+            adapter.setTimeout = (_callback: () => void, ms: number): undefined => void delays.push(ms);
+            hook = options => (options.path === "/api/v1/devices" ? response : undefined);
+            await adapter.pollApi();
+            expect(adapter.states.get("info.connection").val).to.equal(false);
+            expect(adapter.states.get("info.lastError").val).to.contain("no list of devices");
+            expect(delays).to.include(60_000);
+        }
+    });
+
+    it("never creates folder names that ioBroker rejects", () => {
+        const folder = (displayName: string): string =>
+            adapter.getDevicePath("S1", { deviceDisplayNames: [{ deviceId: "S1", displayName }] });
+        expect(folder("Haus.")).to.equal("devices.Haus_");
+        expect(folder("..Haus...Keller")).to.equal("devices._Haus_Keller");
+        expect(folder("NIBE S1255-6")).to.equal("devices.NIBE S1255-6");
+    });
+
     it("rejects an invalid certificate fingerprint instead of ignoring it", () => {
         adapter.config.ignoreTlsErrors = true;
         adapter.config.certFingerprint = "xyz";
