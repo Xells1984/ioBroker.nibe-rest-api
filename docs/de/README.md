@@ -8,7 +8,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 
 ## Voraussetzungen
 
-- NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt.
+- NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
 - Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer
 
 ## Installation
@@ -75,6 +75,27 @@ openssl s_client -connect 192.168.0.100:8443 </dev/null 2>/dev/null | openssl x5
 - `devices.<Gerät>.notifications.activeCount` und `.json`
 
 `<Gerät>` ist der Anzeigename oder die Seriennummer. Haben mehrere Punkte dieselbe Bezeichnung, wird die Punkt-ID angehängt.
+
+### Bedeutung der Datenpunkte
+
+Eine eigene Liste aller REST-Datenpunkte von NIBE ist uns nicht bekannt. Die API liefert Bezeichnung, Einheit und Grenzwerte aber selbst mit, teils auch eine Beschreibung. Welche Punkte es gibt, hängt von Modell, Zubehör und Firmware ab.
+
+Zu fast jedem Punkt gehört ein Modbus-Register. Es steht in der Beschreibung des Datenpunkts, z. B. `Modbus register: 1 (input)`. Damit findest du den Punkt in den Modbus-Unterlagen von NIBE:
+
+- [Technische Information Modbus S-Serie (PDF, Englisch, Ausgabe TIF EN 2512 von 2025)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) mit den wichtigsten Registern. Eine feste Übersichtsseite dafür gibt es bei NIBE offenbar nicht. Ist der Link veraltet, suche nach der Dokumentnummer `M12676EN`.
+- Vollständige Liste deiner Anlage: USB-Stick an der Wärmepumpe einstecken, Menü 7.5.9 öffnen und „Alle Register exportieren“ wählen. Du erhältst eine CSV-Datei, die genau zu deiner Firmware passt.
+- [NIBE-Handbücher](https://www.nibe.eu/de-de/support/handbuecher) für alle Modelle, ohne das Modbus-Dokument
+- [Änderungen der Firmware (PDF, Englisch)](https://www.nibe.eu/webdav/files/myuplink_changelog/nibe-n.pdf)
+
+**Achtung:** Punkt-ID und Modbus-Register sind verschiedene Nummern. Die Außentemperatur (BT1) hat z. B. die Punkt-ID 4, aber das Modbus-Register 1. Input- und Holding-Register werden getrennt gezählt. Modbus muss dafür nicht aktiviert sein.
+
+### Aufzeichnungen zuletzt einrichten
+
+Bis zur ersten gespeicherten Punktsuche heißt der Ordner wie die Seriennummer, danach wie das Gerät. Ändert sich der Ordner, werden die Datenpunkte neu angelegt. Führe deshalb zuerst die Punktsuche aus, wähle die Punkte und lege den Anzeigenamen fest. Richte erst danach Skripte und Aufzeichnungen ein.
+
+### Verbindungsabbruch
+
+Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und der Adapter versucht es jede Minute erneut. Denselben Fehler schreibt er nur einmal ins Log. Lehnt die Wärmepumpe dagegen die Anmeldung ab, wartet er bis zur nächsten Komplettabfrage.
 
 ## Werte schreiben
 

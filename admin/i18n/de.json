@@ -84,5 +84,8 @@
     "Devices without complete poll are not queried at all. The display name determines the folder of the data points. If you change it, the old folder is deleted including its recording settings.": "Geräte ohne Komplettabfrage werden gar nicht abgefragt. Der Anzeigename bestimmt den Ordner der Datenpunkte. Änderst du ihn, wird der alte Ordner samt Aufzeichnungseinstellungen gelöscht.",
     "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.": "Aktiv: legt einen Datenpunkt an, Abwählen löscht ihn samt Aufzeichnungseinstellungen. Schreibbar: Der Wert lässt sich aus ioBroker ändern, wenn die REST API das Schreiben erlaubt. Intervallprofil: zusätzliche, häufigere Abfrage dieses Punkts.",
     "Local connection for NIBE S-series heat pumps": "Lokale Anbindung für NIBE-Wärmepumpen der S-Serie",
-    "Independent community project, not affiliated with NIBE.": "Unabhängiges Community-Projekt ohne Verbindung zu NIBE."
+    "Independent community project, not affiliated with NIBE.": "Unabhängiges Community-Projekt ohne Verbindung zu NIBE.",
+    "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.": "Bedeutung der Punkte: Jeder Datenpunkt zeigt in der Beschreibung sein Modbus-Register. Du kannst es in der offiziellen Liste nachschlagen. Die vollständige Liste passend zu deiner Firmware bekommst du per USB-Export im Menü 7.5.9 der Wärmepumpe.",
+    "NIBE Modbus S-series (PDF, edition 2512 from 2025)": "NIBE Modbus S-Serie (PDF, Englisch, Ausgabe 2512 von 2025)",
+    "NIBE manuals": "NIBE-Handbücher"
 }
