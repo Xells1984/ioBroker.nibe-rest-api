@@ -110,24 +110,26 @@ function parseBaseUrl(baseUrl?: string): BaseUrlParts {
         return fallback;
     }
 
-    try {
-        const url = new URL(baseUrl);
-        return {
-            protocol: (url.protocol || "https:").replace(":", ""),
-            host: url.hostname || "",
-            port: url.port || (url.protocol === "http:" ? "80" : "8443"),
-        };
-    } catch {
-        const match = String(baseUrl).match(/^(https?):\/\/([^/:]+)(?::(\d+))?/i);
-        if (!match) {
-            return fallback;
-        }
-        return {
-            protocol: (match[1] || "https").toLowerCase(),
-            host: match[2] || "",
-            port: match[3] || (match[1]?.toLowerCase() === "http" ? "80" : "8443"),
-        };
+    // Do not use URL here: it rewrites incomplete addresses while typing, e.g. "1" becomes "0.0.0.1".
+    const match = /^(https?):\/\/(\[[^\]]*\]?|[^/:]*)(?::(\d*))?/i.exec(String(baseUrl));
+    if (!match) {
+        return fallback;
     }
+    return {
+        protocol: "https",
+        host: match[2],
+        port: match[3] ?? "",
+    };
+}
+
+/**
+ * Accepts a complete URL or "address:port" in the address field, e.g. from the clipboard.
+ *
+ * @param input Text entered by the user.
+ */
+function splitAddress(input: string): { host: string; port?: string } {
+    const match = /^\s*(?:https?:\/\/)?(?:[^/@]*@)?(\[[^\]]*\]?|[^/:\s]*)(?::(\d+))?/i.exec(input);
+    return { host: match?.[1] ?? "", port: match?.[2] };
 }
 
 function composeBaseUrl(parts: BaseUrlParts): string {
@@ -135,7 +137,7 @@ function composeBaseUrl(parts: BaseUrlParts): string {
     const host = String(parts.host || "").trim();
     const port = String(parts.port || "").trim();
 
-    if (!host) {
+    if (!host && !port) {
         return "";
     }
 
@@ -367,9 +369,10 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
     private prepareNativeForSave(native: Record<string, unknown>): AdapterConfig {
         const settings = this.normalizeLoadedNative(native);
-        const customPollIntervals = normalizeIntervalProfiles(settings.customPollIntervals).filter(
-            row => row.id && (row.name || Number(row.intervalSeconds)),
-        );
+        const customPollIntervals = normalizeIntervalProfiles(settings.customPollIntervals)
+            .filter(row => row.id && (row.name || Number(row.intervalSeconds)))
+            // The adapter ignores shorter intervals
+            .map(row => ({ ...row, intervalSeconds: Math.max(Number(row.intervalSeconds) || 60, 5) }));
         const discoveredPointCatalog = (settings.discoveredPointCatalog || []).map(entry => ({
             enabled: entry.enabled !== false,
             deviceId: entry.deviceId || "",
@@ -394,7 +397,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
         return {
             ...settings,
-            pollInterval: Math.max(Number(settings.pollInterval) || 1800, 10),
+            pollInterval: Math.min(Math.max(Number(settings.pollInterval) || 1800, 10), 86400),
             writeLockInterval: Math.max(Number(settings.writeLockInterval) || 0, 0),
             discoveredPointCatalog,
             customPollIntervals,
@@ -504,7 +507,13 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
     private updateBaseUrlPart(part: keyof BaseUrlParts, value: string): void {
         const parts = this.getBaseUrlParts();
-        parts[part] = value;
+        if (part === "host") {
+            const { host, port } = splitAddress(value);
+            parts.host = host;
+            parts.port = port ?? parts.port;
+        } else {
+            parts[part] = value;
+        }
         this.updateNativeValue("baseUrl", composeBaseUrl(parts));
     }
 
@@ -810,11 +819,15 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 basicAuth: native.basicAuth || "",
                 ignoreTlsErrors: native.ignoreTlsErrors !== false,
                 certFingerprint: native.certFingerprint || "",
-                deviceIds: native.deviceIds || "",
+                // Always read all devices, otherwise the selection of disabled devices would get lost.
+                deviceIds: "",
             });
 
             if (!Array.isArray(response)) {
                 throw new Error(response?.error || I18n.t("Discovery failed"));
+            }
+            if (!response.length) {
+                throw new Error(I18n.t("No points discovered yet"));
             }
 
             const previousAssignments = new Map(
@@ -837,7 +850,14 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 };
             });
 
-            this.updateDiscoveredPointCatalog(catalog);
+            // Keep enabled points that are missing in the response. Otherwise an incomplete response would delete
+            // their data points including the recording settings when saving.
+            const receivedKeys = new Set(catalog.map(entry => getPointKey(entry)));
+            const missingEntries = (native.discoveredPointCatalog || []).filter(
+                entry => entry.enabled !== false && !receivedKeys.has(getPointKey(entry)),
+            );
+
+            this.updateDiscoveredPointCatalog([...catalog, ...missingEntries]);
             this.setState({
                 discoveryLoading: false,
                 discoveryStatus: I18n.t("Discovery updated"),

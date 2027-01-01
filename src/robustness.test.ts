@@ -214,6 +214,106 @@ describe("robustness", () => {
         expect(adapter.buildPointDescription(described, 4)).to.equal("Outdoor sensor\nPoint ID: 4");
     });
 
+    it("does not overwrite a new value with an older single poll response", async () => {
+        let release: () => void = () => undefined;
+        let first = true;
+        hook = async options => {
+            if (first && !options.method && options.path.endsWith("/points/1")) {
+                first = false;
+                const snapshot = structuredClone(points[1]);
+                await new Promise<void>(resolve => (release = resolve));
+                return snapshot;
+            }
+            return undefined;
+        };
+        const refresh = adapter.refreshSingleState(SETPOINT);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        await write(SETPOINT, 25);
+        release();
+        await refresh;
+        expect(adapter.states.get(SETPOINT)).to.include({ val: 25, ack: true });
+    });
+
+    it("retries soon after a connection error, but not after a login error", async () => {
+        const delays: number[] = [];
+        adapter.setTimeout = (_callback: unknown, ms: number) => void delays.push(ms);
+        const fail = async (message: string, statusCode?: number): Promise<number> => {
+            hook = () => {
+                throw Object.assign(new Error(message), { isConnectionError: statusCode === undefined, statusCode });
+            };
+            delays.length = 0;
+            await adapter.pollApi();
+            return Math.max(...delays);
+        };
+        expect(await fail("ECONNREFUSED")).to.equal(60_000);
+        expect(await fail("unauthorized", 401)).to.equal(1_800_000);
+    });
+
+    it("logs a repeated connection error only once", async () => {
+        hook = () => {
+            throw Object.assign(new Error("offline"), { isConnectionError: true });
+        };
+        await adapter.pollApi();
+        await adapter.pollApi();
+        expect(adapter.logs.filter((entry: string) => entry.startsWith("error"))).to.have.length(1);
+    });
+
+    it("reports a lost connection if a custom poll fails", async () => {
+        adapter.config.customPollIntervals = [{ id: "fast", intervalSeconds: 60 }];
+        adapter.config.customPointPolls = [1, 3].map(pointId => ({
+            deviceId: "S1",
+            pointId,
+            intervalProfileId: "fast",
+        }));
+        hook = () => {
+            throw Object.assign(new Error("offline"), { isConnectionError: true });
+        };
+        await adapter.runCustomPointPolls();
+        expect(calls).to.have.length(1);
+        expect(adapter.states.get("info.connection")).to.include({ val: false });
+    });
+
+    it("releases the write lock if the request was rejected with a client error", async () => {
+        adapter.config.writeLockInterval = 120;
+        hook = options => {
+            if (options.method === "PATCH") {
+                throw Object.assign(new Error("HTTP 403"), { statusCode: 403 });
+            }
+        };
+        await write(SETPOINT, 22);
+        hook = () => undefined;
+        await write(SETPOINT, 23);
+        expect(adapter.states.get(SETPOINT)).to.include({ val: 23, ack: true });
+    });
+
+    it("does not answer messages without a callback", async () => {
+        const answers: unknown[] = [];
+        adapter.sendTo = (...args: unknown[]) => answers.push(args);
+        await adapter.onMessage({ command: "getKnownDevices", from: "nibe-rest-api.1" });
+        expect(answers).to.have.length(0);
+    });
+
+    it("is not affected if the system clock is set back", async () => {
+        adapter.config.writeLockInterval = 120;
+        await write(SETPOINT, 22);
+        const realNow = Date.now;
+        try {
+            Date.now = () => realNow() - 3_600_000;
+            points[1].value.integerValue = 240;
+            await new Promise(resolve => setTimeout(resolve, 5));
+            await adapter.pollApi();
+            expect(adapter.states.get(SETPOINT)).to.include({ val: 24 });
+        } finally {
+            Date.now = realNow;
+        }
+    });
+
+    it("uses a level role for writable numbers", () => {
+        const metadata = { variableType: "integer", unit: "°C", shortUnit: "°C" };
+        expect(adapter.determinePointRole({ ...metadata, isWritable: true })).to.equal("level.temperature");
+        expect(adapter.determinePointRole({ ...metadata, isWritable: false })).to.equal("value.temperature");
+    });
+
     it("limits very long poll intervals", () => {
         const delays: number[] = [];
         adapter.setTimeout = (_callback: unknown, ms: number) => delays.push(ms);

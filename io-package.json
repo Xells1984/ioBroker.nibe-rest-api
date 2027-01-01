@@ -4,8 +4,8 @@
         "version": "0.1.5",
         "news": {
             "0.1.5": {
-                "en": "Modbus register in the description of each data point, updated adapter description",
-                "de": "Modbus-Register in der Beschreibung jedes Datenpunkts, neue Adapterbeschreibung"
+                "en": "Security and bug fixes, Modbus register in the description of each data point, updated adapter description",
+                "de": "Sicherheits- und Fehlerkorrekturen, Modbus-Register in der Beschreibung jedes Datenpunkts, neue Adapterbeschreibung"
             },
             "0.1.4": {
                 "en": "New icon without third-party trademarks, license information of bundled libraries",
@@ -161,7 +161,7 @@
             "_id": "info.lastSync",
             "type": "state",
             "common": {
-                "role": "value.time",
+                "role": "date",
                 "name": "Last successful synchronization",
                 "type": "string",
                 "read": true,

@@ -18,6 +18,10 @@ concurrency:
     group: ${{ github.ref }}
     cancel-in-progress: true
 
+# Jobs get no write access unless they request it
+permissions:
+    contents: read
+
 jobs:
     # Performs quick checks before the expensive test runs
     check-and-lint:

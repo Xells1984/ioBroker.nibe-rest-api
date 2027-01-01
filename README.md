@@ -95,6 +95,10 @@ Almost every point belongs to a Modbus register. It is shown in the description 
 
 **Attention:** Point ID and Modbus register are different numbers. The outdoor temperature (BT1), for example, has the point ID 4, but the Modbus register 1. Input and holding registers are counted separately. Modbus does not have to be enabled for this.
 
+### Set up recordings last
+
+Until the first discovery is saved, the folder is named after the serial number, afterwards after the device name. Data points are created again when the folder changes. So run the discovery, select the points and choose the display name before you set up scripts or recordings.
+
 ## Writing values
 
 - Numeric points only accept numbers within the limits reported by the heat pump. Empty values and booleans are rejected.
@@ -148,6 +152,15 @@ This project was developed with the support of artificial intelligence. The orig
 
 - The Modbus register is shown in the description of each data point, the settings page links to the official NIBE list
 - New description of the adapter, documentation about the meaning of the data points
+- Settings page: typed IP addresses are no longer changed, complete URLs can be pasted into the address field
+- Settings page: an empty or incomplete discovery no longer removes selected points, short intervals are corrected
+- Settings page: error messages are not interpreted as HTML
+- If the connection is lost, the adapter retries every minute, updates `info.connection` and logs the error only once
+- A value that was just written is no longer overwritten by an older response of a custom poll
+- The write lock is released if the heat pump refused the request
+- Changes of the system clock no longer block polling and writing
+- Total time limit for API requests, unexpected responses are rejected
+- Writable numbers use the role `level`
 
 ### 0.1.4 (2027-01-01)
 

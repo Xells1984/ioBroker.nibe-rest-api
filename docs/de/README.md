@@ -89,6 +89,14 @@ Zu fast jedem Punkt gehört ein Modbus-Register. Es steht in der Beschreibung de
 
 **Achtung:** Punkt-ID und Modbus-Register sind verschiedene Nummern. Die Außentemperatur (BT1) hat z. B. die Punkt-ID 4, aber das Modbus-Register 1. Input- und Holding-Register werden getrennt gezählt. Modbus muss dafür nicht aktiviert sein.
 
+### Aufzeichnungen zuletzt einrichten
+
+Bis zur ersten gespeicherten Punktsuche heißt der Ordner wie die Seriennummer, danach wie das Gerät. Ändert sich der Ordner, werden die Datenpunkte neu angelegt. Führe deshalb zuerst die Punktsuche aus, wähle die Punkte und lege den Anzeigenamen fest. Richte erst danach Skripte und Aufzeichnungen ein.
+
+### Verbindungsabbruch
+
+Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und der Adapter versucht es jede Minute erneut. Denselben Fehler schreibt er nur einmal ins Log. Lehnt die Wärmepumpe dagegen die Anmeldung ab, wartet er bis zur nächsten Komplettabfrage.
+
 ## Werte schreiben
 
 - Zahlen müssen innerhalb der Grenzen liegen, die die Wärmepumpe meldet. Leere Werte werden abgelehnt.
