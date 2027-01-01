@@ -2,7 +2,7 @@
 
 The app bundles dependencies which contain the following licenses:
 
-## @babel/runtime - 7.29.2 (MIT)
+## @babel/runtime - 7.29.20 (MIT)
 
 MIT License
 
@@ -293,7 +293,7 @@ SOFTWARE.
 
 ## @icons/material - 0.2.4 (MIT)
 
-## @iobroker/adapter-react-v5 - 8.1.4 (MIT)
+## @iobroker/adapter-react-v5 - 8.3.3 (MIT)
 
 The MIT License (MIT)
 
@@ -317,7 +317,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## @iobroker/socket-client - 5.1.1 (MIT)
+## @iobroker/socket-client - 5.7.0 (MIT)
 
 MIT License
 
@@ -341,7 +341,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## @iobroker/type-detector - 5.0.10 (MIT)
+## @iobroker/type-detector - 6.4.0 (MIT)
 
 MIT License
 
@@ -532,7 +532,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## @sentry-internal/browser-utils - 10.45.0 (MIT)
+## @sentry/browser-utils - 10.78.3 (MIT)
 
 MIT License
 
@@ -556,7 +556,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## @sentry/browser - 10.45.0 (MIT)
+## @sentry/browser - 10.78.3 (MIT)
 
 MIT License
 
@@ -580,7 +580,31 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## @sentry/core - 10.45.0 (MIT)
+## @sentry/conventions - 0.16.0 (MIT)
+
+MIT License
+
+Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## @sentry/core - 10.78.3 (MIT)
 
 MIT License
 
@@ -640,7 +664,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## cronstrue - 3.14.0 (MIT)
+## cronstrue - 3.71.0 (MIT)
 
 The MIT License (MIT)
 
@@ -664,7 +688,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## cropperjs - 1.6.2 (MIT)
+## cropperjs - 1.7.1 (MIT)
 
 The MIT License (MIT)
 
@@ -999,7 +1023,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## react-icons - 5.6.0 (MIT)
+## react-icons - 5.7.0 (MIT)
 
 Copyright 2018 kamijin_fanta <kamijin@live.jp>
 
@@ -1106,7 +1130,7 @@ License: MIT https://github.com/phosphor-icons/core/blob/main/LICENSE
 Icons8 Line Awesome - https://icons8.com/line-awesome
 License: MIT https://github.com/icons8/line-awesome/blob/master/LICENSE.md
 
-## react-inlinesvg - 4.2.0 (MIT)
+## react-inlinesvg - 4.6.0 (MIT)
 
 MIT License
 
@@ -1155,7 +1179,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## react-is - 19.2.4 (MIT)
+## react-is - 19.3.1 (MIT)
 
 MIT License
 
@@ -1331,7 +1355,7 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## tslib - 2.8.1 (0BSD)
+## tslib - 2.9.1 (0BSD)
 
 Copyright (c) Microsoft Corporation.
 

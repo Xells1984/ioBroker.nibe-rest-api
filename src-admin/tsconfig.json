@@ -7,7 +7,7 @@
         "lib": ["ES2020", "DOM", "DOM.Iterable"],
         "moduleResolution": "Bundler",
         "allowSyntheticDefaultImports": true,
-        "types": ["vite/client"]
+        "types": ["vite/client", "iobroker"]
     },
-    "include": ["./src/**/*.ts", "./src/**/*.tsx", "./vite.config.ts"]
+    "include": ["../src/lib/adapter-config.d.ts", "./src/**/*.ts", "./src/**/*.tsx", "./vite.config.ts"]
 }

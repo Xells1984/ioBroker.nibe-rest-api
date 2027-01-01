@@ -1,8 +1,10 @@
+<img src="../../admin/nibe-rest-api.png" width="96" alt="">
+
 # ioBroker.nibe-rest-api
 
 **[English version](../../README.md)**
 
-Liest und schreibt Datenpunkte von NIBE-Wärmepumpen der S-Serie über deren lokale REST API. Eine Cloud ist nicht nötig.
+Liest und schreibt Datenpunkte von [NIBE](https://www.nibe.eu)-Wärmepumpen der S-Serie über deren lokale REST API. Eine Cloud ist nicht nötig.
 
 Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/ioBroker.nibe-rest-api) mit Korrekturen beim Schreiben, bei der Fehlerbehandlung und bei der Sicherheit. Das npm-Paket `iobroker.nibe-rest-api` enthält das Original, nicht diesen Fork.
 
@@ -68,13 +70,15 @@ openssl s_client -connect 192.168.0.100:8443 </dev/null 2>/dev/null | openssl x5
 
 ## Datenpunkte
 
+Für jedes erkannte Gerät legt der Adapter einen eigenen Ordner an:
+
 - `devices.<Gerät>.aidMode` und `devices.<Gerät>.smartMode`
 - `devices.<Gerät>.product.*`
 - `devices.<Gerät>.points.readOnly.<Bezeichnung>`
 - `devices.<Gerät>.points.writable.<Bezeichnung>`
 - `devices.<Gerät>.notifications.activeCount` und `.json`
 
-`<Gerät>` ist der Anzeigename oder die Seriennummer. Haben mehrere Punkte dieselbe Bezeichnung, wird die Punkt-ID angehängt.
+`<Gerät>` ist der Anzeigename oder die Seriennummer. Haben mehrere Punkte dieselbe Bezeichnung, wird die Punkt-ID angehängt. Werte, die du in schreibbare Datenpunkte einträgst, sendet der Adapter an die lokale REST API.
 
 ### Bedeutung der Datenpunkte
 
@@ -99,10 +103,11 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 
 ## Werte schreiben
 
-- Zahlen müssen innerhalb der Grenzen liegen, die die Wärmepumpe meldet. Leere Werte werden abgelehnt.
+- Zahlen müssen innerhalb der Grenzen liegen, die die Wärmepumpe meldet. Leere Werte und Wahrheitswerte (`true`/`false`) werden abgelehnt.
 - Schalter akzeptieren nur `true`, `false`, `1` und `0`.
 - Schlägt das Schreiben fehl oder übernimmt die Wärmepumpe den Wert nicht, erscheint wieder der letzte echte Wert, und im Log steht eine Meldung.
 - Behalte die Schreibsperre bei. Häufiges Schreiben kann den Speicher der Wärmepumpe abnutzen.
+- Stelle die REST API an der Wärmepumpe auf „nur lesen“, wenn du nichts schreiben möchtest.
 
 ## Zugangsdaten und Updates
 
@@ -119,13 +124,101 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
 
-## Danke
+## Entwicklung
+
+```bash
+npm ci
+npm run check
+npm run lint
+npm test
+npm run build
+```
+
+## Original und Danksagung
 
 Herzlichen Dank an Maximilian Kramer ([maxik690](https://github.com/maxik690)). Er hat den [ursprünglichen Adapter](https://github.com/maxik690/ioBroker.nibe-rest-api) entwickelt und als Open Source veröffentlicht. Ohne seine Arbeit gäbe es diesen Fork nicht.
+
+Das Originalprojekt dankt Matthias Kleine von haus-automatisierung.com für Inspiration und wertvolle Hinweise rund um ioBroker und andere Themen der Hausautomatisierung.
 
 ## Einsatz von KI
 
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
+
+## Änderungsverlauf
+
+### 0.1.6 (01.01.2027)
+
+- Ein einzelner fehlerhafter Punkt meldet die Verbindung nicht mehr als getrennt
+- Einstellungsseite: Änderungen während einer laufenden Punktsuche bleiben erhalten
+- Einstellungsseite: Harmlose Browsermeldungen ersetzen nicht mehr die Seite samt ungespeicherten Einstellungen
+- Einstellungsseite: Alte `http://`-Adressen werden auf `https://` umgestellt
+- Bibliotheken und Entwicklungswerkzeuge aktualisiert, überholte Konfiguration entfernt
+- Deutsche Anleitung vervollständigt
+
+### 0.1.5 (01.01.2027)
+
+- Modbus-Register in der Beschreibung jedes Datenpunkts, Link zur offiziellen NIBE-Liste auf der Einstellungsseite
+- Neue Adapterbeschreibung, Erklärung zur Bedeutung der Datenpunkte
+- Einstellungsseite: Getippte IP-Adressen werden nicht mehr verändert, ganze URLs lassen sich einfügen
+- Einstellungsseite: Eine leere oder unvollständige Punktsuche entfernt keine ausgewählten Punkte mehr, zu kurze Intervalle werden korrigiert
+- Einstellungsseite: Fehlermeldungen werden nicht als HTML ausgeführt
+- Bei Verbindungsabbruch versucht es der Adapter jede Minute erneut, aktualisiert `info.connection` und protokolliert den Fehler nur einmal
+- Ein gerade geschriebener Wert wird nicht mehr von einer älteren Einzelabfrage überschrieben
+- Die Schreibsperre wird aufgehoben, wenn die Wärmepumpe die Anfrage ablehnt
+- Änderungen der Systemuhr blockieren Abfragen und Schreiben nicht mehr
+- Gesamtzeitlimit für Anfragen, unerwartete Antworten werden abgelehnt
+- Schreibbare Zahlen verwenden die Rolle `level`
+
+### 0.1.4 (01.01.2027)
+
+- Neues Symbol ohne NIBE-Logo
+- Lizenztexte der enthaltenen Bibliotheken liegen dem Paket bei
+- Hinweise zu Marken, Lizenzen und zum Einsatz von KI
+- Unbenutzte Dateien und Texte entfernt
+
+### 0.1.3 (01.01.2027)
+
+- Erklärungen zu allen Optionen auf der Einstellungsseite (Deutsch und Englisch), ausführlichere Anleitung
+
+### 0.1.2 (01.01.2027)
+
+- Fehlgeschlagene Einzelabfragen halten ihr Intervall ein und blockieren andere Punkte nicht mehr
+- Eine ältere Komplettabfrage überschreibt keinen gerade geschriebenen Wert mehr
+- Die Schreibsperre bleibt aktiv, wenn das Ergebnis eines Schreibvorgangs unklar ist
+- Leere, unerwartete und sehr lange Antworten werden verarbeitet, fehlende Benachrichtigungen beeinflussen den Verbindungsstatus nicht mehr
+- Datenpunkte behalten ihren Pfad, wenn die Wärmepumpe eine Bezeichnung ändert, eigene Namen bleiben erhalten
+- Geräte mit gleichem Namen verwenden getrennte Ordner
+- Ein ungültiger Zertifikats-Fingerabdruck wird gemeldet statt ignoriert
+- Gespeicherte Zugangsdaten werden nur zusammen mit den gespeicherten Verbindungseinstellungen verwendet
+- Warnung, wenn ein Wert nicht geschrieben werden kann, weil die Wärmepumpe noch nicht erreicht wurde
+- Das Intervall der Komplettabfrage ist auf 24 Stunden begrenzt
+
+### 0.1.1 (01.01.2027)
+
+- Passwort und Basic-Auth-Hash werden verschlüsselt gespeichert. Vorher wurde das Passwort im Klartext gespeichert und dadurch unbrauchbar, weil ioBroker es zu entschlüsseln versuchte
+- Vollständige deutsche Übersetzung der Einstellungsseite, neue Anleitungen (Deutsch und Englisch)
+- Einstellungsseite: bessere Darstellung auf dem Handy
+
+### 0.1.0 (01.01.2027)
+
+- Werte werden vor dem Schreiben geprüft: Grenzen, leere Werte, Schalter und Betriebsarten
+- Fehlgeschlagene Schreibvorgänge verursachen keinen unbehandelten Fehler mehr, der letzte echte Wert wird wiederhergestellt
+- Erkennung von Schreibvorgängen, die bestätigt, aber nicht übernommen wurden
+- Ein Verbindungsabbruch während einer Antwort hält die Abfrage nicht mehr an
+- In einer Antwort fehlende Punkte werden markiert statt gelöscht
+- Schreibsperre: `0` schaltet sie ab, gleichzeitige Schreibvorgänge umgehen sie nicht mehr
+- Sicherheit: optionale Prüfung des Zertifikats per Fingerabdruck
+- Sicherheit: Gespeicherte Zugangsdaten gehen nur an die eingetragene Adresse und nur über https
+- Verarbeitung von Einstellungsänderungen entfernt, die bis zum Neustart das noch verschlüsselte Passwort verwendete
+- Automatische Tests lauffähig gemacht und erweitert
+
+### 0.0.3 (21.03.2026)
+
+- (Maximilian Kramer) kleinere Versionserhöhung
+
+### 0.0.2 (21.03.2026)
+
+- (Maximilian Kramer) erste Veröffentlichung
 
 ## Marken und Haftung
 
@@ -135,4 +228,31 @@ Das Schreiben von Werten ändert Einstellungen deiner Heizung. Falsche Werte kö
 
 ## Lizenz
 
-[MIT](../../LICENSE). Die Lizenzen der enthaltenen Bibliotheken stehen in [THIRD_PARTY_LICENSES.md](../../admin/THIRD_PARTY_LICENSES.md).
+Dieser Fork und das Original stehen unter der MIT-Lizenz. Kurz gesagt: Du darfst die Software frei nutzen, ändern und weitergeben, auch kommerziell. Urheberhinweis und Lizenztext müssen dabei erhalten bleiben, und es gibt keine Gewährleistung. Verbindlich ist allein der englische Originaltext:
+
+MIT License
+
+Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>
+Copyright (c) 2027 Xells1984 <https://github.com/Xells1984>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### Lizenzen enthaltener Bibliotheken
+
+Die Lizenzen der Bibliotheken, die in der Einstellungsseite enthalten sind, stehen in [THIRD_PARTY_LICENSES.md](../../admin/THIRD_PARTY_LICENSES.md).

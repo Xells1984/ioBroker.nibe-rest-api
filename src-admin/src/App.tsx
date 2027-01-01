@@ -266,7 +266,7 @@ function IntervalProfileRow(props: IntervalProfileRowProps): React.JSX.Element {
 }
 
 export default class App extends GenericApp<GenericAppProps, AppState> {
-    private searchDebounceTimer: ReturnType<typeof window.setTimeout> | null = null;
+    private searchDebounceTimer: number | null = null;
 
     public constructor(props: GenericAppProps) {
         const socketPort = parseInt(window.location.port, 10) || 8081;
@@ -274,7 +274,6 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             ...props,
             adapterName: "nibe-rest-api",
             doNotLoadAllObjects: true,
-            doNotLoadACL: true,
             translations: {
                 en,
                 de,
@@ -314,7 +313,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
     }
 
     private normalizeLoadedNative(native: Record<string, unknown>): AdapterConfig {
-        const settings = native as AdapterConfig;
+        const settings = native as Partial<AdapterConfig>;
         const rawPollInterval = Number(settings.pollInterval);
         const rawWriteLockInterval = Number(settings.writeLockInterval);
         const deviceDisplayNames = (settings.deviceDisplayNames || [])
@@ -534,6 +533,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         deviceId: string;
         deviceName: string;
         configuredDisplayName: string;
+        enabled: boolean;
     }> {
         const native = this.getNative();
         const configuredIds = native.deviceIds
