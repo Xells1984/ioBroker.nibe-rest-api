@@ -160,7 +160,7 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 
 ## Änderungsverlauf
 
-### 0.1.9 (in Arbeit)
+### 0.1.9 (01.01.2027)
 
 - Nicht angeschlossene Fühler haben keinen Wert mehr statt -3276,8
 - Uhrzeiten und Daten werden angezeigt (vorher leer), Uhrzeiten lassen sich schreiben, z. B. `01:30`

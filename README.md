@@ -167,7 +167,7 @@ This project was developed with the support of artificial intelligence. The orig
     ### **WORK IN PROGRESS**
 -->
 
-### 0.1.9 (work in progress)
+### 0.1.9 (2027-01-01)
 
 - Sensors that are not connected have no value instead of -3276.8
 - Times and dates are shown (before they were empty), times can be written, e.g. `01:30`
