@@ -201,6 +201,57 @@ describe("robustness", () => {
         expect(adapter.states.get("devices.S9.points.readOnly.Outdoor").val).to.equal(5.5);
     });
 
+    it("reports an unexpected response as an error and retries soon", async () => {
+        for (const response of ["<html>", {}, "empty"]) {
+            const delays: number[] = [];
+            adapter.setTimeout = (_callback: () => void, ms: number): undefined => void delays.push(ms);
+            hook = options => (options.path === "/api/v1/devices" ? response : undefined);
+            await adapter.pollApi();
+            expect(adapter.states.get("info.connection").val).to.equal(false);
+            expect(adapter.states.get("info.lastError").val).to.contain("no list of devices");
+            expect(delays).to.include(60_000);
+        }
+    });
+
+    it("keeps an accepted value if only reading back fails", async () => {
+        hook = options => {
+            if (!options.method && /points\/1$|devices\/S1$/.test(options.path)) {
+                throw new Error("timeout");
+            }
+            return options.method === "POST" ? "empty" : undefined;
+        };
+        await write(SETPOINT, 25);
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 25, ack: true, q: 0x42 });
+        await write("devices.S1.smartMode", "away");
+        expect(adapter.states.get("devices.S1.smartMode")).to.deep.include({ val: "away", ack: true, q: 0x42 });
+        hook = () => undefined;
+        await new Promise(resolve => setTimeout(resolve, 2));
+        await adapter.pollApi();
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 25, q: 0 });
+    });
+
+    it("flags old alarms and points that changed their write access", async () => {
+        const count = "devices.S1.notifications.activeCount";
+        adapter.config.fetchNotifications = true;
+        hook = options => (options.path.endsWith("/notifications") ? { alarms: [{}] } : undefined);
+        await adapter.pollApi();
+        expect(adapter.states.get(count)).to.deep.equal({ val: 1, ack: true });
+        adapter.config.fetchNotifications = false;
+        points[1] = point("Setpoint", 220, false);
+        await adapter.pollApi();
+        expect(adapter.states.get(count)).to.deep.include({ val: 1, q: 0x42 });
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 21, q: 0x42 });
+        expect(adapter.states.get("devices.S1.points.readOnly.Setpoint")).to.deep.include({ val: 22, q: 0 });
+    });
+
+    it("never creates folder names that ioBroker rejects", () => {
+        const folder = (displayName: string): string =>
+            adapter.getDevicePath("S1", { deviceDisplayNames: [{ deviceId: "S1", displayName }] });
+        expect(folder("Haus.")).to.equal("devices.Haus_");
+        expect(folder("..Haus...Keller")).to.equal("devices._Haus_Keller");
+        expect(folder("NIBE S1255-6")).to.equal("devices.NIBE S1255-6");
+    });
+
     it("rejects an invalid certificate fingerprint instead of ignoring it", () => {
         adapter.config.ignoreTlsErrors = true;
         adapter.config.certFingerprint = "xyz";

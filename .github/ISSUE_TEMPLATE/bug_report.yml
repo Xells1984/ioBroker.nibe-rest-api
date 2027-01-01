@@ -69,7 +69,7 @@ body:
     attributes:
       label: Adapter version
       description: Can be found in the adapters tab of ioBroker admin
-      placeholder: e.g., 1.2.3
+      placeholder: e.g., 0.1.8
     validations:
       required: true
 
@@ -78,7 +78,7 @@ body:
     attributes:
       label: JS-Controller version
       description: Can be found in the host section of ioBroker admin (or use `iobroker -v` on the console)
-      placeholder: e.g., 5.0.19
+      placeholder: e.g., 7.0.7
     validations:
       required: true
 
@@ -87,7 +87,7 @@ body:
     attributes:
       label: Node version
       description: Determine this with `node -v` on the console
-      placeholder: e.g., v18.19.0
+      placeholder: e.g., v22.11.0
     validations:
       required: true
 
@@ -120,6 +120,7 @@ body:
       description: |
         Please provide relevant logs and screenshots here.
         For logs, enable debug mode for the adapter if possible.
+        **Issues are public:** Remove serial numbers and addresses first. Never post passwords, the basic auth hash, adapter settings or backups.
         Tip: You can attach images or log files by clicking this area to highlight it and then dragging files in.
 
   - type: textarea

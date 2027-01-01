@@ -72,6 +72,7 @@ type KnownDevice = { deviceId: string; deviceName: string; enabled: boolean };
 interface AppState extends GenericAppState {
     discoveryLoading: boolean;
     discoveryStatus: string;
+    discoveryFailed: boolean;
     discoveryUiReady: boolean;
     search: string;
     searchDebounced: string;
@@ -296,6 +297,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             ...this.state,
             discoveryLoading: false,
             discoveryStatus: "",
+            discoveryFailed: false,
             discoveryUiReady: false,
             search: "",
             searchDebounced: "",
@@ -352,7 +354,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             username: settings.username || "",
             password: settings.password || "",
             basicAuth: settings.basicAuth || "",
-            pollInterval: Number.isFinite(rawPollInterval) && rawPollInterval > 0 ? rawPollInterval : 1800,
+            pollInterval: Number.isFinite(rawPollInterval) && rawPollInterval >= 0 ? rawPollInterval : 1800,
             writeLockInterval:
                 Number.isFinite(rawWriteLockInterval) && rawWriteLockInterval >= 0 ? rawWriteLockInterval : 120,
             stateUpdateMode: settings.stateUpdateMode === "always" ? "always" : "onValueChange",
@@ -567,7 +569,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 deviceId,
                 deviceName:
                     objectNames.get(deviceId)?.deviceName?.trim() || discoveredNames.get(deviceId)?.trim() || deviceId,
-                configuredDisplayName: configuredNames.get(deviceId)?.trim() || "",
+                // Not trimmed, otherwise a space could not be typed between two words
+                configuredDisplayName: configuredNames.get(deviceId) || "",
                 enabled:
                     objectNames.get(deviceId)?.enabled ??
                     (noDeviceEnabled ? false : configuredIdSet.size === 0 ? true : configuredIdSet.has(deviceId)),
@@ -804,6 +807,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
         this.setState({
             discoveryLoading: true,
+            discoveryFailed: false,
             discoveryStatus: I18n.t("Discovery running..."),
         });
 
@@ -843,11 +847,15 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 ]),
             );
 
+            // The device name determines the folder. Keep it, otherwise a name changed by a firmware update would delete the
+            // data points including their recording settings.
+            const previousNames = new Map(currentCatalog.map(entry => [entry.deviceId, entry.deviceName]));
+
             const catalog = response.map(entry => {
                 const preserved = previousAssignments.get(getPointKey(entry));
                 return {
                     ...entry,
-                    deviceName: entry.deviceName || entry.deviceId || "",
+                    deviceName: previousNames.get(entry.deviceId) || entry.deviceName || entry.deviceId || "",
                     enabled: preserved ? preserved.enabled : true,
                     intervalProfileId: preserved ? preserved.intervalProfileId : "",
                 };
@@ -868,6 +876,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         } catch (error) {
             this.setState({
                 discoveryLoading: false,
+                discoveryFailed: true,
                 discoveryStatus: error instanceof Error ? error.message : String(error),
             });
         }
@@ -975,10 +984,12 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             size="small"
                             type="number"
                             label={I18n.t("Complete poll interval (seconds)")}
-                            value={native.pollInterval}
+                            // 0 is an empty field while typing, the default is used when saving
+                            value={native.pollInterval || ""}
+                            placeholder="1800"
                             inputProps={{ min: 10 }}
                             onChange={event =>
-                                this.updateNativeField("pollInterval", Number(event.target.value) || 1800)
+                                this.updateNativeField("pollInterval", Math.max(Number(event.target.value) || 0, 0))
                             }
                         />
                         <Alert
@@ -1215,7 +1226,9 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
                 {this.state.discoveryStatus ? (
                     <Alert
-                        severity={this.state.discoveryLoading ? "info" : "success"}
+                        severity={
+                            this.state.discoveryLoading ? "info" : this.state.discoveryFailed ? "error" : "success"
+                        }
                         sx={{ mb: 2 }}
                     >
                         {this.state.discoveryStatus}

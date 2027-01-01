@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.7",
+        "version": "0.1.8",
         "news": {
+            "0.1.8": {
+                "en": "Bug fixes for the device folder name, unexpected responses and the settings page",
+                "de": "Fehlerkorrekturen bei Ordnernamen, unerwarteten Antworten und der Einstellungsseite"
+            },
             "0.1.7": {
                 "en": "Clear hint if writing is refused because the local REST API is set to read-only",
                 "de": "Klarer Hinweis, wenn Schreiben abgelehnt wird, weil die lokale REST API auf „nur lesen“ steht"

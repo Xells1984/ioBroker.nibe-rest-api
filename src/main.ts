@@ -75,7 +75,7 @@ interface NotificationsResponse {
     alarms: NotificationEntry[];
 }
 
-type RequestMethod = "GET" | "POST" | "PATCH" | "DELETE";
+type RequestMethod = "GET" | "POST" | "PATCH";
 
 interface RequestOptions {
     method?: RequestMethod;
@@ -131,11 +131,6 @@ interface DiscoveredPointCatalogEntry {
     unit: string;
     stateId: string;
     currentValue: ioBroker.StateValue;
-}
-
-interface SelectOption {
-    value: string | number;
-    label: string;
 }
 
 interface KnownDeviceEntry {
@@ -441,24 +436,9 @@ export class NibeRestApi extends utils.Adapter {
                 return;
             }
 
-            if (obj.command === "getPointOptions") {
-                const payload = this.isRecord(obj.message) ? obj.message : {};
-                const deviceId = this.readString(payload.deviceId)?.trim();
-                const options = await this.getDiscoveredPointOptions(deviceId);
-                this.sendMessageResponse(obj, options);
-                return;
-            }
-
             if (obj.command === "getKnownDevices") {
                 const devices = await this.getKnownDevicesFromObjects();
                 this.sendMessageResponse(obj, devices);
-                return;
-            }
-
-            if (obj.command === "getIntervalProfileOptions") {
-                this.log.debug(`Received admin message getIntervalProfileOptions from ${obj.from ?? "unknown"}`);
-                const options = this.getIntervalProfileOptions();
-                this.sendMessageResponse(obj, options);
             }
         } catch (error) {
             this.log.debug(
@@ -517,9 +497,9 @@ export class NibeRestApi extends utils.Adapter {
             const devicesResponse = await this.apiRequest<DevicesResponse>({ path: "/api/v1/devices" });
             this.log.debug("pollApi received /api/v1/devices response");
             const devicesResponseDurationMs = Math.round(this.now() - devicesRequestStartedAt);
-            const devices = this.filterConfiguredDevices(devicesResponse.devices ?? []);
+            const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse));
             this.log.debug(
-                `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices?.length ?? 0}`,
+                `Poll devices response in ${devicesResponseDurationMs}ms, ${devices.length} device(s) selected from ${devicesResponse.devices.length}`,
             );
 
             for (const device of devices) {
@@ -630,7 +610,7 @@ export class NibeRestApi extends utils.Adapter {
         }
 
         const devicesResponse = await this.apiRequest<DevicesResponse>({ path: "/api/v1/devices" }, discoveryConfig);
-        const devices = this.filterConfiguredDevices(devicesResponse.devices ?? [], discoveryConfig?.deviceIds);
+        const devices = this.filterConfiguredDevices(this.getDeviceList(devicesResponse), discoveryConfig?.deviceIds);
         const catalog: DiscoveredPointCatalogEntry[] = [];
 
         for (const device of devices) {
@@ -747,16 +727,6 @@ export class NibeRestApi extends utils.Adapter {
         );
     }
 
-    private async getDiscoveredPointOptions(deviceId?: string): Promise<SelectOption[]> {
-        const catalog = await this.buildDiscoveredPointCatalog();
-        return catalog
-            .filter(entry => !deviceId || entry.deviceId === deviceId)
-            .map(entry => ({
-                value: entry.pointId,
-                label: `${entry.pointId} - ${entry.title}${entry.unit ? ` (${entry.unit})` : ""}`,
-            }));
-    }
-
     private async getKnownDevicesFromObjects(): Promise<KnownDeviceEntry[]> {
         const objects = await this.getAdapterObjectsAsync();
         const devices = new Map<string, string>();
@@ -786,19 +756,17 @@ export class NibeRestApi extends utils.Adapter {
             );
     }
 
-    private getIntervalProfileOptions(): SelectOption[] {
-        return [
-            {
-                value: "",
-                label: "Full poll only",
-            },
-            ...(this.config.customPollIntervals ?? [])
-                .filter(entry => entry.id?.trim() && Number(entry.intervalSeconds) >= 5)
-                .map(entry => ({
-                    value: entry.id?.trim() ?? "",
-                    label: `${entry.name?.trim() || entry.id?.trim()} (${Number(entry.intervalSeconds)}s)`,
-                })),
-        ];
+    /**
+     * Another service at the address or a starting heat pump may answer without a device list. This must not count as
+     * a successful connection.
+     *
+     * @param response Response of /api/v1/devices.
+     */
+    private getDeviceList(response: DevicesResponse | undefined): DeviceSummary[] {
+        if (!Array.isArray(response?.devices)) {
+            throw new ApiRequestError("Unexpected response of the API: no list of devices");
+        }
+        return response.devices;
     }
 
     private filterConfiguredDevices(devices: DeviceSummary[], deviceIdsOverride?: string): DeviceSummary[] {
@@ -831,12 +799,20 @@ export class NibeRestApi extends utils.Adapter {
         await this.syncDeviceSummary(devicePath, deviceId, device, requestedAt);
         await this.syncPoints(devicePath, deviceId);
 
+        let notificationsUpdated = false;
         if (this.config.fetchNotifications) {
             try {
                 await this.syncNotifications(devicePath, deviceId);
+                notificationsUpdated = true;
             } catch (error) {
                 this.log.warn(`Could not read notifications of device ${deviceId}: ${(error as Error).message}`);
             }
+        }
+
+        if (!notificationsUpdated) {
+            // Otherwise an old alarm would look like a current one.
+            await this.flagOutdatedState(`${devicePath}.notifications.activeCount`);
+            await this.flagOutdatedState(`${devicePath}.notifications.json`);
         }
 
         this.log.debug(`Poll device ${deviceId} synchronized in ${Date.now() - syncStartedAt}ms`);
@@ -957,7 +933,7 @@ export class NibeRestApi extends utils.Adapter {
         });
         const pointsResponseDurationMs = Math.round(this.now() - pointsRequestStartedAt);
         if (!this.isRecord(points)) {
-            throw new Error("Unexpected response of the API: no list of points");
+            throw new ApiRequestError("Unexpected response of the API: no list of points");
         }
         const pointsPreparationStartedAt = Date.now();
 
@@ -1013,6 +989,12 @@ export class NibeRestApi extends utils.Adapter {
             if (previousPath && previousPath !== pointPath) {
                 this.pointStateDescriptors.delete(previousPath);
                 this.writablePoints.delete(previousPath);
+                // Already flagged states were reported before, e.g. before a restart.
+                if (await this.flagOutdatedState(previousPath)) {
+                    this.log.info(
+                        `Point ${pointId} moved from ${previousPath} to ${pointPath}, because the heat pump changed its write access. The old data point is no longer updated.`,
+                    );
+                }
             }
 
             await this.upsertState(pointPath, {
@@ -1126,14 +1108,7 @@ export class NibeRestApi extends utils.Adapter {
 
             this.missingPointKeys.add(pointIndexKey);
             newlyMissing++;
-            const lastState = this.stateValueCache.get(stateId) ?? (await this.getStateAsync(stateId));
-            if (lastState) {
-                await this.setCachedState(stateId, {
-                    val: lastState.val,
-                    ack: true,
-                    q: NibeRestApi.QUALITY_NOT_CONNECTED,
-                });
-            }
+            await this.flagOutdatedState(stateId);
         }
 
         if (newlyMissing > 0) {
@@ -1197,7 +1172,12 @@ export class NibeRestApi extends utils.Adapter {
         this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
         const { response } = await this.sendWriteRequest<unknown>(stateId, { method: "POST", path, body });
         this.log.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
-        await this.refreshSingleState(stateId);
+        try {
+            await this.refreshSingleState(stateId);
+        } catch (error) {
+            await this.keepUnverifiedValue(stateId, normalizedValue, error as Error);
+            return;
+        }
         if (this.stateValueCache.get(stateId)?.val !== normalizedValue) {
             this.log.warn(`${stateId} was written, but the heat pump still reports another value.`);
         }
@@ -1257,7 +1237,19 @@ export class NibeRestApi extends utils.Adapter {
         }
 
         // The API may confirm a write without applying it, e.g. if it is set to read-only. So compare the real value.
-        const currentPoint = await this.refreshSingleState(stateId);
+        let currentPoint: PointValue | undefined;
+        try {
+            currentPoint = await this.refreshSingleState(stateId);
+        } catch (error) {
+            const writtenValue = this.convertPointToStateValue({
+                title: "",
+                description: "",
+                metadata: descriptor.metadata,
+                datavalue: payload,
+            });
+            await this.keepUnverifiedValue(stateId, writtenValue, error as Error);
+            return;
+        }
         if (
             currentPoint &&
             (payload.integerValue !== undefined
@@ -1268,6 +1260,34 @@ export class NibeRestApi extends utils.Adapter {
                 `Point ${descriptor.pointId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`,
             );
         }
+    }
+
+    /**
+     * The heat pump accepted a value, but it could not be read back. Restoring the old value would be wrong, so the new
+     * one is kept and flagged until the next poll.
+     *
+     * @param stateId State that was written.
+     * @param value Value accepted by the heat pump.
+     * @param error Reason why reading back failed.
+     */
+    private async keepUnverifiedValue(stateId: string, value: ioBroker.StateValue, error: Error): Promise<void> {
+        this.log.warn(`${stateId} was written, but could not be read back: ${error.message}`);
+        await this.setCachedState(stateId, { val: value, ack: true, q: NibeRestApi.QUALITY_NOT_CONNECTED });
+    }
+
+    /**
+     * Keeps the last value of a state, but flags it as no longer updated.
+     *
+     * @param stateId State to flag, ignored if it does not exist.
+     * @returns Whether the state was flagged now.
+     */
+    private async flagOutdatedState(stateId: string): Promise<boolean> {
+        const lastState = this.stateValueCache.get(stateId) ?? (await this.getStateAsync(stateId));
+        if (!lastState || lastState.q === NibeRestApi.QUALITY_NOT_CONNECTED) {
+            return false;
+        }
+        await this.setCachedState(stateId, { val: lastState.val, ack: true, q: NibeRestApi.QUALITY_NOT_CONNECTED });
+        return true;
     }
 
     private async refreshSingleState(stateId: string): Promise<PointValue | undefined> {
@@ -2197,7 +2217,8 @@ export class NibeRestApi extends utils.Adapter {
     }
 
     private sanitizeSegment(value: string): string {
-        return value.replace(this.FORBIDDEN_CHARS, "_");
+        // ioBroker rejects IDs with a dot at the end, and consecutive dots would create levels without a name.
+        return value.replace(this.FORBIDDEN_CHARS, "_").replace(/^\.+|\.+$|\.{2,}/g, "_");
     }
 
     private normalizePointUnit(unit: string | undefined | null): string {
