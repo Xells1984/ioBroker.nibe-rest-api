@@ -57,6 +57,7 @@ Hier legst du Profile an, z. B. „Schnell“ mit 60 Sekunden (mindestens 5). In
 - **Suche und Filter:** Schränken nur die Anzeige ein. „Alle auswählen“ und „Alle abwählen“ gelten für die gefilterten Punkte.
 - **Aktiv:** Legt einen Datenpunkt an. **Achtung:** Abwählen löscht ihn samt Aufzeichnungseinstellungen.
 - **Schreibbar:** Der Wert lässt sich aus ioBroker ändern, sofern die REST API das Schreiben erlaubt.
+- **Schreibfreigabe:** Nur sichtbar, wenn „Schreiben nur für freigegebene Punkte erlauben“ aktiv ist. Nur Punkte mit diesem Haken lassen sich aus ioBroker ändern.
 - **Intervallprofil:** Zusätzliche, häufigere Abfrage dieses Punkts.
 
 ### Zertifikats-Fingerabdruck übernehmen
@@ -118,6 +119,7 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 - Schalter sind meist Zahlen mit den Werten `0` und `1`. Sie nehmen auch `true` und `false` an.
 - Uhrzeiten schreibst du als Text, z. B. `01:30`. Manche Firmware übernimmt sie möglicherweise nicht, dann steht eine Warnung im Log.
 - Schlägt das Schreiben fehl oder übernimmt die Wärmepumpe den Wert nicht, erscheint wieder der letzte echte Wert, und im Log steht eine Meldung.
+- Empfohlen: Aktiviere „Schreiben nur für freigegebene Punkte erlauben“ und gib nur die Punkte frei, die du wirklich aus ioBroker ändern möchtest.
 - Behalte die Schreibsperre bei. Häufiges Schreiben kann den Speicher der Wärmepumpe abnutzen.
 - Stelle die REST API an der Wärmepumpe auf „nur lesen“, wenn du nichts schreiben möchtest.
 
@@ -138,6 +140,11 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | „HTTP 403“ beim Schreiben | Die lokale REST API steht vermutlich auf „nur lesen“. Prüfe Menü 7.5.15 an der Wärmepumpe. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
+
+### Logs weitergeben
+
+- Der Adapter zeigt in seinen Meldungen nur die letzten drei Stellen der Seriennummer. Meldungen von ioBroker selbst und der Objektbaum können die vollständige Nummer enthalten. Prüfe Logs und Screenshots, bevor du sie veröffentlichst.
+- Verbindungsfehler zeigen, wie das Zertifikat geprüft wird: `fingerprint checked` (Fingerabdruck geprüft, empfohlen), `not verified` (kein Fingerabdruck eingetragen) oder `strict` (nur offiziell vertrauenswürdige Zertifikate).
 
 ## Entwicklung
 

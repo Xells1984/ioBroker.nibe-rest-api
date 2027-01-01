@@ -55,6 +55,7 @@ Create profiles, e.g. "Fast" with 60 seconds (at least 5), and assign them to si
 - **Select all / Deselect all:** Apply to the currently filtered points.
 - **Enabled:** Creates a data point. **Attention:** Disabling deletes it including its recording settings.
 - **Writable:** The value can be changed from ioBroker, if the REST API allows writing.
+- **Write release:** Only visible if "Only allow writing to released points" is enabled. Only points with this option can be changed from ioBroker.
 - **Interval profile:** Additional, more frequent query of this point.
 
 ### Setting the certificate fingerprint
@@ -120,6 +121,7 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 - Switches are usually numbers with the values `0` and `1`. They also accept `true` and `false`.
 - Times are written as text, e.g. `01:30`. Some firmware versions may ignore them, the adapter then logs a warning.
 - If a write fails or is ignored by the heat pump, the state is set back to the last known real value and a message is logged.
+- Recommended: enable "Only allow writing to released points" and only release the points you really want to change from ioBroker.
 - Keep the write lock interval. Frequent writes may wear out the memory of the heat pump.
 - Set the local REST API of the heat pump to read-only if you do not need to write values.
 
@@ -140,6 +142,11 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 | "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
 | "HTTP 403" when writing | The local REST API is probably set to read-only. Check menu 7.5.15 on the heat pump. |
 | Value jumps back after writing | The heat pump did not apply it. Check if write access is enabled for the REST API. |
+
+### Share logs
+
+- The adapter only shows the last three digits of the serial number in its messages. Messages of ioBroker itself and the object tree may contain the complete number. Check logs and screenshots before you publish them.
+- Connection errors show how the certificate is checked: `fingerprint checked` (recommended), `not verified` (no fingerprint entered) or `strict` (only officially trusted certificates).
 
 ## Development
 
