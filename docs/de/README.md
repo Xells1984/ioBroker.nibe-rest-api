@@ -62,3 +62,7 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 | „Certificate fingerprint does not match“ | Das Zertifikat hat sich geändert, z. B. nach einem Firmware-Update. Prüfe die Adresse und übernimm dann den neuen Fingerabdruck aus dem Log. |
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
+
+## Danke
+
+Herzlichen Dank an Maximilian Kramer ([maxik690](https://github.com/maxik690)). Er hat den [ursprünglichen Adapter](https://github.com/maxik690/ioBroker.nibe-rest-api) entwickelt und als Open Source veröffentlicht. Ohne seine Arbeit gäbe es diesen Fork nicht.

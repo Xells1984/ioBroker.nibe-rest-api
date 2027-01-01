@@ -84,6 +84,10 @@ npm run build
 
 ## Acknowledgements
 
+Many thanks to Maximilian Kramer ([maxik690](https://github.com/maxik690)), who developed the [original adapter](https://github.com/maxik690/ioBroker.nibe-rest-api) and published it as open source. This fork would not exist without his work.
+
+From the original project:
+
 Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration and valuable input around ioBroker and other home automation topics and to OpenAI Codex for support during development.
 
 ## Changelog
@@ -92,6 +96,19 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.2 (2027-01-01)
+
+- Failing custom polls keep their interval and no longer block other points
+- An older poll response no longer overwrites a value that was just written
+- The write lock stays active if the result of a write is unknown
+- Empty, unexpected and very long API responses are handled, failing notifications no longer affect the connection state
+- Points keep their path if the heat pump changes a title, customized names are kept
+- Devices with the same name use separate folders
+- An invalid certificate fingerprint is reported instead of being ignored
+- Stored credentials are only used together with the stored connection settings
+- A warning is logged if a value cannot be written because the heat pump was not reached yet
+- The complete poll interval is limited to 24 hours
+
 ### 0.1.1 (2027-01-01)
 
 - Fixed: password and `Basic auth hash` are now stored encrypted. Before, the password was saved as plain text and then became unusable, because ioBroker tried to decrypt it

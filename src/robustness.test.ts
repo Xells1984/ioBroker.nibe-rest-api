@@ -1,0 +1,208 @@
+import { expect } from "chai";
+import * as https from "node:https";
+import { NibeRestApi } from "./main";
+
+function point(title: string, value: number, writable = false): any {
+    return {
+        title,
+        description: "",
+        metadata: { variableType: "integer", isWritable: writable, divisor: 10, minValue: 0, maxValue: 0 },
+        value: { isOk: true, integerValue: value },
+    };
+}
+const device = (serialNumber: string, name = "S1255"): any => ({
+    deviceIndex: 0,
+    aidMode: "off",
+    smartMode: "normal",
+    product: { serialNumber, name, manufacturer: "NIBE", firmwareId: "nibe-n" },
+});
+const SETPOINT = "devices.S1.points.writable.Setpoint";
+
+describe("robustness", () => {
+    let adapter: any;
+    let points: Record<string, any>;
+    let devices: any[];
+    let calls: string[];
+    let hook: (options: any) => unknown;
+
+    beforeEach(async () => {
+        calls = [];
+        hook = () => undefined;
+        devices = [device("S1")];
+        points = { 1: point("Setpoint", 210, true), 3: point("Outdoor", 55) };
+        adapter = new NibeRestApi();
+        adapter.config = { baseUrl: "https://10.0.0.2:8443", username: "u", password: "secret", writeLockInterval: 0 };
+        adapter.apiRequest = async (options: any) => {
+            calls.push(`${options.method ?? "GET"} ${options.path}`);
+            const result = await hook(options);
+            if (result !== undefined) {
+                return result === "empty" ? undefined : result;
+            }
+            if (options.method === "PATCH") {
+                const value = options.body[0];
+                points[value.variableId].value.integerValue = value.integerValue;
+                return { [value.variableId]: "modified" };
+            }
+            if (options.path === "/api/v1/devices") {
+                return { devices };
+            }
+            if (options.path.endsWith("/notifications")) {
+                return { alarms: [] };
+            }
+            const pointId = /points\/(\d+)$/.exec(options.path)?.[1];
+            return structuredClone(pointId ? points[pointId] : options.path.endsWith("/points") ? points : devices[0]);
+        };
+        await adapter.pollApi();
+        calls.length = 0;
+    });
+    afterEach(() => adapter.removeAllListeners());
+    const write = async (id: string, val: unknown): Promise<void> => {
+        adapter.states.set(id, { val, ack: false });
+        await adapter.onStateChange(`${adapter.namespace}.${id}`, { val, ack: false });
+    };
+
+    it("does not retry failing custom polls every second and still polls the others", async () => {
+        adapter.config.customPollIntervals = [{ id: "fast", intervalSeconds: 60 }];
+        adapter.config.customPointPolls = [1, 3].map(pointId => ({
+            deviceId: "S1",
+            pointId,
+            intervalProfileId: "fast",
+        }));
+        hook = options => {
+            if (options.path.endsWith("/points/1")) {
+                throw new Error("offline");
+            }
+        };
+        await adapter.runCustomPointPolls();
+        await adapter.runCustomPointPolls();
+        expect(calls).to.deep.equal(["GET /api/v1/devices/S1/points/1", "GET /api/v1/devices/S1/points/3"]);
+    });
+
+    it("does not overwrite a new value with an older poll response", async () => {
+        let release: () => void = () => undefined;
+        hook = async options => {
+            if (!options.method && options.path.endsWith("/points")) {
+                const snapshot = structuredClone(points);
+                await new Promise<void>(resolve => (release = resolve));
+                return snapshot;
+            }
+            return undefined;
+        };
+        const poll = adapter.pollApi();
+        await new Promise(resolve => setTimeout(resolve, 5));
+        await write(SETPOINT, 25);
+        release();
+        await poll;
+        expect(adapter.states.get(SETPOINT)).to.include({ val: 25, ack: true });
+    });
+
+    it("keeps the write lock if the result of a write is unknown", async () => {
+        adapter.config.writeLockInterval = 120;
+        hook = options => {
+            if (options.method === "PATCH") {
+                throw new Error("Request timeout");
+            }
+        };
+        await write(SETPOINT, 22);
+        await write(SETPOINT, 23);
+        expect(calls.filter(call => call.startsWith("PATCH"))).to.have.length(1);
+    });
+
+    it("does not lock a point after an invalid or rejected value", async () => {
+        adapter.config.writeLockInterval = 120;
+        await write(SETPOINT, "abc");
+        hook = options => (options.method === "PATCH" ? { 1: "error: read only value" } : undefined);
+        await write(SETPOINT, 22);
+        hook = () => undefined;
+        await write(SETPOINT, 23);
+        expect(adapter.states.get(SETPOINT)).to.include({ val: 23, ack: true });
+    });
+
+    it("accepts an empty response to a write", async () => {
+        hook = options => {
+            if (options.method === "PATCH") {
+                points[1].value.integerValue = 220;
+                return "empty";
+            }
+            return undefined;
+        };
+        await write(SETPOINT, 22);
+        expect(adapter.logs.filter((entry: string) => entry.startsWith("error"))).to.deep.equal([]);
+    });
+
+    it("keeps points up to date if the notifications fail", async () => {
+        adapter.config.fetchNotifications = true;
+        hook = options => {
+            if (options.path.endsWith("/notifications")) {
+                throw new Error("HTTP 404");
+            }
+        };
+        await adapter.pollApi();
+        expect(adapter.states.get("info.connection")).to.include({ val: true });
+    });
+
+    it("separates devices with the same name", () => {
+        devices = [device("S1", "S1255-6"), device("S2", "S1255-6")];
+        adapter.config.discoveredPointCatalog = ["S1", "S2"].map(deviceId => ({
+            deviceId,
+            deviceName: "S1255-6",
+            pointId: 1,
+            enabled: true,
+        }));
+        expect(adapter.getDevicePath("S1")).not.to.equal(adapter.getDevicePath("S2"));
+    });
+
+    it("keeps the path if the heat pump changes a title, also after a restart", async () => {
+        const restarted: any = new NibeRestApi();
+        restarted.config = adapter.config;
+        restarted.apiRequest = adapter.apiRequest;
+        restarted.getAdapterObjectsAsync = () =>
+            Promise.resolve({
+                [`${restarted.namespace}.${SETPOINT}`]: {
+                    type: "state",
+                    common: {},
+                    native: { deviceId: "S1", pointId: 1 },
+                },
+            });
+        points[1].title = "Renamed";
+        await restarted.onReady();
+        expect(restarted.states.get(SETPOINT)).to.include({ val: 21, ack: true });
+        expect(restarted.states.has("devices.S1.points.writable.Renamed")).to.equal(false);
+        restarted.removeAllListeners();
+    });
+
+    it("warns if a value cannot be written because the heat pump is not known yet", async () => {
+        const offline: any = new NibeRestApi();
+        await offline.onStateChange(`${offline.namespace}.${SETPOINT}`, { val: 1, ack: false });
+        expect(offline.logs.some((entry: string) => entry.startsWith("warn"))).to.equal(true);
+        offline.removeAllListeners();
+    });
+
+    it("limits the length of error messages and handles error objects", () => {
+        const url = new URL("https://10.0.0.2:8443/x");
+        expect(adapter.formatApiErrorMessage({ path: "/x" }, url, 500, "x".repeat(100000)).length).to.be.lessThan(1000);
+        expect(() => adapter.formatApiErrorMessage({ path: "/x" }, url, 500, '{"error":{"code":1}}')).not.to.throw();
+    });
+
+    it("rejects an invalid certificate fingerprint instead of ignoring it", () => {
+        adapter.config.ignoreTlsErrors = true;
+        adapter.config.certFingerprint = "xyz";
+        expect(() => adapter.createHttpsAgent()).to.throw("fingerprint");
+        adapter.config.certFingerprint = `sha256 Fingerprint=${"AB:".repeat(31)}AB`;
+        expect(adapter.createHttpsAgent()).to.be.instanceOf(https.Agent);
+    });
+
+    it("never combines stored credentials with TLS settings of a message", () => {
+        expect(adapter.getCredentials({ baseUrl: "https://10.0.0.2:8443", ignoreTlsErrors: true }).password).to.equal(
+            undefined,
+        );
+    });
+
+    it("limits very long poll intervals", () => {
+        const delays: number[] = [];
+        adapter.setTimeout = (_callback: unknown, ms: number) => delays.push(ms);
+        adapter.config.pollInterval = 1e9;
+        adapter.scheduleNextPoll();
+        expect(delays[0]).to.be.lessThan(2 ** 31);
+    });
+});

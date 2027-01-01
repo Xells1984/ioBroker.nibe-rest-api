@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "news": {
+            "0.1.2": {
+                "en": "Improved stability when polling and writing, stable data point paths, stricter certificate check",
+                "de": "Stabileres Abfragen und Schreiben, feste Pfade der Datenpunkte, strengere Zertifikatsprüfung"
+            },
             "0.1.1": {
                 "en": "Fixed saving of credentials, German translation and documentation",
                 "de": "Speichern der Zugangsdaten korrigiert, deutsche Übersetzung und Anleitung"

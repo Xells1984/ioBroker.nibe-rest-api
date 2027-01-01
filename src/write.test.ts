@@ -178,7 +178,7 @@ describe("writing and polling", () => {
 
     it("does not combine stored credentials with a foreign address", () => {
         expect(adapter.getCredentials({ baseUrl: "https://evil.test" }).password).to.equal(undefined);
-        expect(adapter.getCredentials({ baseUrl: "https://10.0.0.2:8443/" }).password).to.equal("secret");
+        expect(adapter.getCredentials({ baseUrl: "https://10.0.0.2:8443/" }).password).to.equal(undefined);
         expect(adapter.getCredentials().password).to.equal("secret");
     });
 });
