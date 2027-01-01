@@ -50,6 +50,22 @@ Hier legst du Profile an, z. B. „Schnell“ mit 60 Sekunden (mindestens 5). In
 - **Schreibbar:** Der Wert lässt sich aus ioBroker ändern, sofern die REST API das Schreiben erlaubt.
 - **Intervallprofil:** Zusätzliche, häufigere Abfrage dieses Punkts.
 
+### Zertifikats-Fingerabdruck übernehmen
+
+1. Lass das Feld „Zertifikats-Fingerabdruck“ leer, aktiviere „TLS-Zertifikatsfehler ignorieren“ und speichere. Die Instanz startet neu.
+2. Öffne im ioBroker-Admin den Bereich „Protokolle“ und suche nach `fingerprint`. Die Instanz muss mindestens die Protokollstufe „info“ haben.
+3. Kopiere aus der Meldung `The TLS certificate is not verified. To pin it, enter this SHA-256 fingerprint ...` den Wert am Ende (32 Zahlenpaare mit Doppelpunkten).
+4. Füge ihn in das Feld ein und speichere. „TLS-Zertifikatsfehler ignorieren“ kann aktiviert bleiben.
+5. Prüfe, ob `info.connection` auf `true` steht. Die Meldung erscheint dann nicht mehr.
+
+Zur Kontrolle kannst du den Wert auch direkt abfragen (IP anpassen):
+
+```bash
+openssl s_client -connect 192.168.0.100:8443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+Ändert sich das Zertifikat, z. B. nach einem Firmware-Update, verbindet sich der Adapter nicht mehr und schreibt den neuen Fingerabdruck in die Fehlermeldung. Übernimm ihn nur, wenn du die Ursache kennst.
+
 ## Datenpunkte
 
 - `devices.<Gerät>.aidMode` und `devices.<Gerät>.smartMode`

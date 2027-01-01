@@ -50,6 +50,22 @@ Create profiles, e.g. "Fast" with 60 seconds (at least 5), and assign them to si
 - **Writable:** The value can be changed from ioBroker, if the REST API allows writing.
 - **Interval profile:** Additional, more frequent query of this point.
 
+### Setting the certificate fingerprint
+
+1. Leave the field "Certificate fingerprint" empty, enable "Ignore TLS certificate errors" and save. The instance restarts.
+2. Open the log in ioBroker admin and search for `fingerprint`. The log level of the instance has to be at least "info".
+3. Copy the value at the end of the message `The TLS certificate is not verified. To pin it, enter this SHA-256 fingerprint ...` (32 pairs separated by colons).
+4. Paste it into the field and save. "Ignore TLS certificate errors" can stay enabled.
+5. Check that `info.connection` is `true`. The message is no longer logged.
+
+You can also query the value directly (adapt the IP address):
+
+```bash
+openssl s_client -connect 192.168.0.100:8443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+If the certificate changes, e.g. after a firmware update, the adapter no longer connects and includes the new fingerprint in the error message. Only accept it if you know the reason.
+
 ## Object structure
 
 The adapter creates one channel per detected device:
