@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "news": {
+            "0.1.7": {
+                "en": "Clear hint if writing is refused because the local REST API is set to read-only",
+                "de": "Klarer Hinweis, wenn Schreiben abgelehnt wird, weil die lokale REST API auf „nur lesen“ steht"
+            },
             "0.1.6": {
                 "en": "Bug fixes for the settings page and the connection state",
                 "de": "Fehlerkorrekturen für Einstellungsseite und Verbindungsstatus"

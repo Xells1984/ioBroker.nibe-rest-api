@@ -1507,8 +1507,13 @@ export class NibeRestApi extends utils.Adapter {
         }
 
         const compactDetails = details.slice(0, 300).replace(/\s+/g, " ").trim();
+        // The heat pump answers writes with 403 if the API is set to read-only, but does not name this reason.
+        const isRefusedWrite = statusCode === 403 && (options.method ?? "GET") !== "GET";
+        const hint = isRefusedWrite
+            ? ". HTTP 403: The heat pump refused the write access. The local REST API is probably set to read-only, check menu 7.5.15."
+            : "";
         const tlsMode = (discoveryConfig?.ignoreTlsErrors ?? this.config.ignoreTlsErrors) ? "tls=ignore" : "tls=strict";
-        return `${options.method ?? "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})`;
+        return `${options.method ?? "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})${hint}`;
     }
 
     private createHttpsAgent(discoveryConfig?: DiscoveryRequestConfig): https.Agent {

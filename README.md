@@ -11,6 +11,8 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 ## Requirements
 
 - NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155. Reading is also confirmed with a S1255-6.
+- SMO S40: has the local REST API and should work, but has not been tested with this adapter yet.
+- Not supported: SMO 20, SMO 40 (without "S") and the F-series, because they have no local REST API.
 - Node.js 20, js-controller 6.0.11 and admin 7.6.20 or newer
 
 ## Installation
@@ -124,6 +126,7 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 | Login fails after an update from 0.0.3 | Enter the credentials again and save. |
 | "Certificate fingerprint does not match" | The certificate has changed, e.g. after a firmware update. Check the address, then enter the new fingerprint from the log. |
 | "out of range" when writing | The value is outside the limits reported by the heat pump. Nothing was written. |
+| "HTTP 403" when writing | The local REST API is probably set to read-only. Check menu 7.5.15 on the heat pump. |
 | Value jumps back after writing | The heat pump did not apply it. Check if write access is enabled for the REST API. |
 
 ## Development
@@ -152,6 +155,11 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.7 (2027-01-01)
+
+- Clear hint if the heat pump refuses a write because the local REST API is set to read-only (HTTP 403)
+- Documentation: information about SMO S40 and SMO 40
+
 ### 0.1.6 (2027-01-01)
 
 - A single failing point no longer reports the connection as lost
