@@ -1,20 +1,10 @@
 {
-    "nibe-rest-api adapter settings": "Adapterinstellingen voor nibe-rest-api",
-    "Base URL": "Basis-URL",
-    "Example: https://192.168.2.107:8443": "Voorbeeld: https://192.168.2.107:8443",
     "Username": "Gebruikersnaam",
     "Password": "Wachtwoord",
     "Basic auth hash": "Basic-auth-hash",
-    "Optional. If set, this value is sent after 'Basic '. Username/password are then ignored.": "Optioneel. Indien ingesteld, wordt deze waarde verzonden na 'Basic '. Gebruikersnaam en wachtwoord worden dan genegeerd.",
-    "Poll interval (seconds)": "Poll-interval (seconden)",
     "Write lock interval (seconds)": "Schrijfblokkering-interval (seconden)",
-    "Minimum time between two writes to the same state. Recommended to avoid too many writes, which could damage the device EEPROM. Set to 0 to disable.": "Minimale tijd tussen twee schrijfacties naar dezelfde status. Aanbevolen om te veel schrijfacties te voorkomen, omdat die de EEPROM van het apparaat kunnen beschadigen. Zet op 0 om uit te schakelen.",
-    "Device IDs": "Apparaat-ID's",
-    "Optional comma-separated list. Empty = all devices returned by the API.": "Optionele door komma's gescheiden lijst. Leeg = alle door de API geretourneerde apparaten.",
     "Ignore TLS certificate errors": "TLS-certificaatfouten negeren",
-    "Useful for local/self-signed certificates.": "Handig voor lokale/zelfondertekende certificaten.",
     "Fetch notifications": "Meldingen ophalen",
-    "Reads active alarms for each device during polling.": "Leest actieve alarmen voor elk apparaat tijdens het pollen.",
     "Certificate fingerprint (SHA-256, optional)": "Certificate fingerprint (SHA-256, optional)",
     "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup.": "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup."
 }

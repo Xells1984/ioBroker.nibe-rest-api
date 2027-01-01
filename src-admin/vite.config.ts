@@ -9,6 +9,8 @@ export default defineConfig({
     build: {
         outDir: path.resolve(__dirname, "../admin"),
         emptyOutDir: false,
+        // License texts of all libraries that are part of the bundle
+        license: { fileName: "THIRD_PARTY_LICENSES.md" },
         rollupOptions: {
             output: {
                 manualChunks(id) {

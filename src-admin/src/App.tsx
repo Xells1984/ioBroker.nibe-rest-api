@@ -49,7 +49,7 @@ import pt from "../../admin/i18n/pt.json";
 import ru from "../../admin/i18n/ru.json";
 import uk from "../../admin/i18n/uk.json";
 import zhCn from "../../admin/i18n/zh-cn.json";
-import logoUrl from "../../admin/nibe-rest-api-wide.png";
+import logoUrl from "../../admin/nibe-rest-api.png";
 
 const COMPLETE_POLL_FILTER_VALUE = "__complete_poll__";
 const DEFAULT_DISCOVERY_ROWS_PER_PAGE = 20;
@@ -1738,21 +1738,21 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                         <Box
                             component="img"
                             src={logoUrl}
-                            alt="NIBE REST API"
-                            sx={{ width: 320, maxWidth: "100%", height: "auto" }}
+                            alt=""
+                            sx={{ width: 72, height: 72 }}
                         />
                         <Box>
                             <Typography
                                 variant="h5"
                                 sx={{ mt: 0, mb: 0.5 }}
                             >
-                                NIBE REST API
+                                {I18n.t("Local connection for NIBE S-series heat pumps")}
                             </Typography>
                             <Typography
                                 variant="body2"
                                 color="text.secondary"
                             >
-                                {I18n.t("Custom polling profiles and point assignments for faster updates.")}
+                                {I18n.t("Independent community project, not affiliated with NIBE.")}
                             </Typography>
                         </Box>
                     </Stack>

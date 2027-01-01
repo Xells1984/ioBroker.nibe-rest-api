@@ -1,20 +1,10 @@
 {
-    "nibe-rest-api adapter settings": "Ajustes del adaptador para nibe-rest-api",
-    "Base URL": "URL base",
-    "Example: https://192.168.2.107:8443": "Ejemplo: https://192.168.2.107:8443",
     "Username": "Nombre de usuario",
     "Password": "Contraseña",
     "Basic auth hash": "Hash de autenticación básica",
-    "Optional. If set, this value is sent after 'Basic '. Username/password are then ignored.": "Opcional. Si se establece, este valor se envía después de 'Basic '. Entonces se ignoran el nombre de usuario y la contraseña.",
-    "Poll interval (seconds)": "Intervalo de sondeo (segundos)",
     "Write lock interval (seconds)": "Intervalo de bloqueo de escritura (segundos)",
-    "Minimum time between two writes to the same state. Recommended to avoid too many writes, which could damage the device EEPROM. Set to 0 to disable.": "Tiempo minimo entre dos escrituras en el mismo estado. Se recomienda para evitar demasiadas escrituras, que podrian danar la EEPROM del dispositivo. Ponga 0 para desactivarlo.",
-    "Device IDs": "ID de dispositivos",
-    "Optional comma-separated list. Empty = all devices returned by the API.": "Lista opcional separada por comas. Vacío = todos los dispositivos devueltos por la API.",
     "Ignore TLS certificate errors": "Ignorar errores de certificados TLS",
-    "Useful for local/self-signed certificates.": "Útil para certificados locales o autofirmados.",
     "Fetch notifications": "Obtener notificaciones",
-    "Reads active alarms for each device during polling.": "Lee las alarmas activas de cada dispositivo durante el sondeo.",
     "Certificate fingerprint (SHA-256, optional)": "Certificate fingerprint (SHA-256, optional)",
     "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup.": "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup."
 }

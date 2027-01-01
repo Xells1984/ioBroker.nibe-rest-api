@@ -101,3 +101,17 @@ openssl s_client -connect 192.168.0.100:8443 </dev/null 2>/dev/null | openssl x5
 ## Danke
 
 Herzlichen Dank an Maximilian Kramer ([maxik690](https://github.com/maxik690)). Er hat den [ursprünglichen Adapter](https://github.com/maxik690/ioBroker.nibe-rest-api) entwickelt und als Open Source veröffentlicht. Ohne seine Arbeit gäbe es diesen Fork nicht.
+
+## Einsatz von KI
+
+Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
+
+## Marken und Haftung
+
+Dies ist ein unabhängiges Community-Projekt. Es steht in keiner Verbindung zu NIBE AB oder deren verbundenen Unternehmen und wird von ihnen weder unterstützt noch geprüft. NIBE und andere Produktnamen sind Marken ihrer jeweiligen Inhaber und werden nur genannt, um die Kompatibilität zu beschreiben.
+
+Das Schreiben von Werten ändert Einstellungen deiner Heizung. Falsche Werte können den Betrieb beeinträchtigen. Die Software wird ohne jede Gewährleistung bereitgestellt.
+
+## Lizenz
+
+[MIT](../../LICENSE). Die Lizenzen der enthaltenen Bibliotheken stehen in [THIRD_PARTY_LICENSES.md](../../admin/THIRD_PARTY_LICENSES.md).

@@ -1,20 +1,10 @@
 {
-    "nibe-rest-api adapter settings": "Настройки адаптера для nibe-rest-api",
-    "Base URL": "Базовый URL",
-    "Example: https://192.168.2.107:8443": "Пример: https://192.168.2.107:8443",
     "Username": "Имя пользователя",
     "Password": "Пароль",
     "Basic auth hash": "Хеш Basic auth",
-    "Optional. If set, this value is sent after 'Basic '. Username/password are then ignored.": "Необязательно. Если задано, это значение отправляется после 'Basic '. Имя пользователя и пароль будут проигнорированы.",
-    "Poll interval (seconds)": "Интервал опроса (секунды)",
     "Write lock interval (seconds)": "Интервал блокировки записи (секунды)",
-    "Minimum time between two writes to the same state. Recommended to avoid too many writes, which could damage the device EEPROM. Set to 0 to disable.": "Minimalnoe vremya mezhdu dvumya zapisyami v odno i to zhe sostoyanie. Rekomenduetsya, chtoby izbezhat slishkom mnogikh zapisey, kotorye mogut povredit EEPROM ustroystva. Ustanovite 0, chtoby otklyuchit.",
-    "Device IDs": "Идентификаторы устройств",
-    "Optional comma-separated list. Empty = all devices returned by the API.": "Необязательный список, разделённый запятыми. Пусто = все устройства, возвращённые API.",
     "Ignore TLS certificate errors": "Игнорировать ошибки TLS-сертификата",
-    "Useful for local/self-signed certificates.": "Полезно для локальных или самоподписанных сертификатов.",
     "Fetch notifications": "Получать уведомления",
-    "Reads active alarms for each device during polling.": "Считывает активные сигналы тревоги для каждого устройства во время опроса.",
     "Certificate fingerprint (SHA-256, optional)": "Certificate fingerprint (SHA-256, optional)",
     "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup.": "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup."
 }

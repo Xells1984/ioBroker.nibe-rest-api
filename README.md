@@ -1,10 +1,10 @@
-![Logo](admin/nibe-rest-api-wide.png)
+<img src="admin/nibe-rest-api.png" width="96" alt="">
 
 # ioBroker.nibe-rest-api
 
 **[Deutsche Anleitung](docs/de/README.md)**
 
-Read and write data points of NIBE S-series heat pumps via their local REST API. No cloud connection is required.
+Read and write data points of [NIBE](https://www.nibe.eu) S-series heat pumps via their local REST API. No cloud connection is required.
 
 This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/ioBroker.nibe-rest-api) with fixes for writing, error handling and security. The npm package `iobroker.nibe-rest-api` contains the original, not this fork.
 
@@ -119,9 +119,11 @@ npm run build
 
 Many thanks to Maximilian Kramer ([maxik690](https://github.com/maxik690)), who developed the [original adapter](https://github.com/maxik690/ioBroker.nibe-rest-api) and published it as open source. This fork would not exist without his work.
 
-From the original project:
+The original project thanks Matthias Kleine from haus-automatisierung.com for inspiration and valuable input around ioBroker and other home automation topics.
 
-Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration and valuable input around ioBroker and other home automation topics and to OpenAI Codex for support during development.
+## Use of AI
+
+This project was developed with the support of artificial intelligence. The original was created with the help of OpenAI Codex. The fixes, tests, translations, documentation and the icon of this fork were largely created with Claude (Anthropic) on behalf of the maintainer. Tests are run automatically, but there has been no independent review. Use at your own risk.
 
 ## Changelog
 
@@ -129,6 +131,13 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.4 (2027-01-01)
+
+- New icon without the NIBE logo
+- License texts of the bundled libraries are included in the package
+- Information about trademarks, licenses and the use of AI
+- Removed unused files and texts
+
 ### 0.1.3 (2027-01-01)
 
 - Explanations for all options on the settings page (English and German) and extended documentation
@@ -173,11 +182,20 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
 
 - (Maximilian Kramer) initial release
 
+## Trademarks and disclaimer
+
+This is an independent community project. It is not affiliated with, sponsored by or endorsed by NIBE AB or its affiliates. NIBE and other product names are trademarks of their respective owners. They are only used to describe compatibility.
+
+Writing values changes settings of your heating system. Wrong values can impair its operation. The software is provided without any warranty, see the license.
+
 ## License
+
+The licenses of the bundled libraries are listed in [admin/THIRD_PARTY_LICENSES.md](admin/THIRD_PARTY_LICENSES.md).
 
 MIT License
 
 Copyright (c) 2026 Maximilian Kramer <maxi_kramer@web.de>
+Copyright (c) 2027 Xells1984 <https://github.com/Xells1984>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -196,12 +214,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-## Trademark Notice
-
-NIBE® and the NIBE logo are trademarks of NIBE AB.
-
-This ioBroker adapter is an independent project and is not affiliated with,
-sponsored by, or endorsed by NIBE AB.
-
-The logo is used for identification purposes only.

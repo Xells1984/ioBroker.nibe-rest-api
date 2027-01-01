@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "news": {
+            "0.1.4": {
+                "en": "New icon without third-party trademarks, license information of bundled libraries",
+                "de": "Neues Symbol ohne fremde Marken, Lizenzhinweise der enthaltenen Bibliotheken"
+            },
             "0.1.3": {
                 "en": "Explanations for all options on the settings page",
                 "de": "Erklärungen zu allen Optionen auf der Einstellungsseite"
@@ -60,7 +64,8 @@
             "zh-cn": "通过 REST API（从固件 4.6.4 集成）读取和写入 Nibe 热泵的数据点。使用我的 Nibe S1155 开发。"
         },
         "authors": [
-            "Maximilian Kramer <maxi_kramer@web.de>"
+            "Maximilian Kramer <maxi_kramer@web.de>",
+            "Xells1984 <https://github.com/Xells1984>"
         ],
         "keywords": [
             "Nibe",
@@ -75,7 +80,7 @@
         "platform": "Javascript/Node.js",
         "icon": "nibe-rest-api.png",
         "enabled": true,
-        "extIcon": "https://raw.githubusercontent.com/maxik690/ioBroker.nibe-rest-api/main/admin/nibe-rest-api.png",
+        "extIcon": "https://raw.githubusercontent.com/Xells1984/ioBroker.nibe-rest-api/main/admin/nibe-rest-api.png",
         "readme": "https://github.com/Xells1984/ioBroker.nibe-rest-api/blob/main/README.md",
         "loglevel": "info",
         "tier": 3,
