@@ -145,7 +145,7 @@ This project was developed with the support of artificial intelligence. The orig
 -->
 ### 0.1.5 (2027-01-01)
 
-- The Modbus register is shown in the description of each data point
+- The Modbus register is shown in the description of each data point, the settings page links to the official NIBE list
 - New description of the adapter, documentation about the meaning of the data points
 
 ### 0.1.4 (2027-01-01)

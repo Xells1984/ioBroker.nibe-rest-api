@@ -15,6 +15,7 @@ import {
     FormLabel,
     IconButton,
     InputAdornment,
+    Link,
     MenuItem,
     Pagination,
     Paper,
@@ -56,6 +57,8 @@ const DEFAULT_DISCOVERY_ROWS_PER_PAGE = 20;
 const DISCOVERY_ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100, 200];
 const DELETE_PROFILE_TARGET_UNSELECTED = "__select_profile__";
 const NO_ENABLED_DEVICES_MARKER = "__none__";
+const MODBUS_LIST_URL =
+    "https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf";
 const SECRET_FIELDS = ["password", "basicAuth"];
 
 type IntervalProfile = ioBroker.CustomPollIntervalConfig;
@@ -1363,6 +1366,18 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     {I18n.t(
                         "Enabled: creates a data point, disabling deletes it including its recording settings. Writable: the value can be changed from ioBroker if the REST API allows writing. Interval profile: additional, more frequent query of this point.",
                     )}
+                    <Box sx={{ mt: 0.5 }}>
+                        {I18n.t(
+                            "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list (PDF):",
+                        )}{" "}
+                        <Link
+                            href={MODBUS_LIST_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {I18n.t("NIBE Modbus S-series")}
+                        </Link>
+                    </Box>
                 </Alert>
                 <Stack
                     direction="row"
