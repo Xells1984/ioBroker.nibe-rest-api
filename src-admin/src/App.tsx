@@ -342,6 +342,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             pointId: Number(entry.pointId) || 0,
             title: entry.title || "",
             writable: !!entry.writable,
+            writeAllowed: entry.writeAllowed === true,
             unit: entry.unit || "",
             stateId: entry.stateId || "",
             currentValue: entry.currentValue ?? null,
@@ -357,6 +358,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             pollInterval: Number.isFinite(rawPollInterval) && rawPollInterval >= 0 ? rawPollInterval : 1800,
             writeLockInterval:
                 Number.isFinite(rawWriteLockInterval) && rawWriteLockInterval >= 0 ? rawWriteLockInterval : 120,
+            restrictWrites: settings.restrictWrites === true,
+            allowModeWrites: settings.allowModeWrites === true,
             stateUpdateMode: settings.stateUpdateMode === "always" ? "always" : "onValueChange",
             discoveredPointCatalog,
             customPollIntervals: normalizeIntervalProfiles(settings.customPollIntervals),
@@ -382,6 +385,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             pointId: Number(entry.pointId) || 0,
             title: entry.title || "",
             writable: !!entry.writable,
+            writeAllowed: entry.writeAllowed === true,
             unit: entry.unit || "",
             stateId: entry.stateId || "",
             currentValue: entry.currentValue ?? null,
@@ -842,6 +846,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     getPointKey(entry),
                     {
                         enabled: entry.enabled !== false,
+                        writeAllowed: entry.writeAllowed === true,
                         intervalProfileId: entry.intervalProfileId || "",
                     },
                 ]),
@@ -857,6 +862,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     ...entry,
                     deviceName: previousNames.get(entry.deviceId) || entry.deviceName || entry.deviceId || "",
                     enabled: preserved ? preserved.enabled : true,
+                    writeAllowed: preserved ? preserved.writeAllowed : false,
                     intervalProfileId: preserved ? preserved.intervalProfileId : "",
                 };
             });
@@ -1029,6 +1035,36 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                 "Minimum time between two writes to the same point, 0 disables it. Recommended, because frequent writes could damage the EEPROM of the device.",
                             )}
                         </Alert>
+                    </Box>
+
+                    <Box sx={{ gridColumn: "1 / -1" }}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={native.restrictWrites === true}
+                                    onChange={event => this.updateNativeField("restrictWrites", event.target.checked)}
+                                />
+                            }
+                            label={I18n.t("Only allow writing to released points")}
+                        />
+                        {native.restrictWrites ? (
+                            <FormControlLabel
+                                control={
+                                    <Checkbox
+                                        checked={native.allowModeWrites === true}
+                                        onChange={event =>
+                                            this.updateNativeField("allowModeWrites", event.target.checked)
+                                        }
+                                    />
+                                }
+                                label={I18n.t("Also release aid mode and smart mode")}
+                            />
+                        ) : null}
+                        <FormHelperText>
+                            {I18n.t(
+                                'Protection against unwanted changes by scripts or visualizations. Release the required points in the column "Write release" of the list below.',
+                            )}
+                        </FormHelperText>
                     </Box>
 
                     <Box sx={{ gridColumn: "1 / -1" }}>
@@ -1503,6 +1539,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                     <TableCell align="right">{I18n.t("Current value")}</TableCell>
                                     <TableCell>{I18n.t("Unit")}</TableCell>
                                     <TableCell>{I18n.t("Writable")}</TableCell>
+                                    {native.restrictWrites ? <TableCell>{I18n.t("Write release")}</TableCell> : null}
                                     <TableCell>{I18n.t("Interval profile")}</TableCell>
                                 </TableRow>
                             </TableHead>
@@ -1549,6 +1586,26 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                             <TableCell sx={{ py: 0.25 }}>
                                                 {entry.writable ? I18n.t("Yes") : I18n.t("No")}
                                             </TableCell>
+                                            {native.restrictWrites ? (
+                                                <TableCell sx={{ py: 0.25 }}>
+                                                    {entry.writable ? (
+                                                        <Checkbox
+                                                            size="small"
+                                                            inputProps={{
+                                                                "aria-label": `${I18n.t("Write release")}: ${entry.title}`,
+                                                            }}
+                                                            disabled={entry.enabled === false}
+                                                            checked={entry.writeAllowed === true}
+                                                            onChange={event =>
+                                                                this.updatePoint(entry, current => ({
+                                                                    ...current,
+                                                                    writeAllowed: event.target.checked,
+                                                                }))
+                                                            }
+                                                        />
+                                                    ) : null}
+                                                </TableCell>
+                                            ) : null}
                                             <TableCell sx={{ py: 0.25, minWidth: 260 }}>
                                                 <Select
                                                     fullWidth
@@ -1586,7 +1643,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                 ) : (
                                     <TableRow>
                                         <TableCell
-                                            colSpan={8}
+                                            colSpan={native.restrictWrites ? 9 : 8}
                                             sx={{ py: 3, color: "text.secondary", textAlign: "center" }}
                                         >
                                             {I18n.t("No points discovered yet")}

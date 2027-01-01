@@ -87,5 +87,9 @@
     "Independent community project, not affiliated with NIBE.": "Незалежний проєкт спільноти, не пов'язаний з NIBE.",
     "Meaning of the points: each data point shows its Modbus register in the description. You can look it up in the official list. The complete list for your firmware is available via USB export in menu 7.5.9 of the heat pump.": "Значення точок: в описі кожної точки даних указано її регістр Modbus. Його можна знайти в офіційному списку. Повний список для вашої прошивки доступний через експорт на USB у меню 7.5.9 теплового насоса.",
     "NIBE Modbus S-series (PDF, edition 2512 from 2025)": "NIBE Modbus серії S (PDF, англійською, видання 2512 за 2025 рік)",
-    "NIBE manuals": "Посібники NIBE"
+    "NIBE manuals": "Посібники NIBE",
+    "Only allow writing to released points": "Дозволити запис лише до дозволених точок",
+    "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "Захист від небажаних змін скриптами або візуалізаціями. Дозвольте потрібні точки у стовпці «Дозвіл на запис» у списку нижче.",
+    "Also release aid mode and smart mode": "Дозволити також аварійний режим і режим Smart",
+    "Write release": "Дозвіл на запис"
 }

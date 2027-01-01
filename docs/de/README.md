@@ -37,6 +37,7 @@ Lege ein Backup an und installiere den Adapter erneut über dieselbe eigene URL.
 - **Basic-Auth-Hash:** Alternative zu Benutzername und Passwort (`Benutzername:Passwort` als Base64). Normalerweise nicht nötig.
 - **Intervall der Komplettabfrage:** Abstand, in dem alle aktiven Punkte gelesen werden. Standard: 1800 Sekunden, möglich sind 10 Sekunden bis 24 Stunden.
 - **Schreibsperre:** Mindestabstand zwischen zwei Schreibvorgängen auf denselben Punkt. Standard: 120 Sekunden, `0` schaltet sie ab.
+- **Schreiben nur für freigegebene Punkte erlauben:** Schutz vor ungewollten Änderungen durch Skripte oder Visualisierungen. Ist die Option aktiv, lassen sich nur Punkte mit Haken bei *Schreibfreigabe* in der Punkteliste ändern. Notbetrieb und Smart Mode haben eine eigene Freigabe. Standard: aus.
 - **Aktualisierung der Datenpunkte:**
   - *Nur bei Wertänderung* schreibt einen Datenpunkt nur, wenn sich der Wert ändert.
   - *Immer aktualisieren* setzt den Zeitstempel bei jeder Abfrage neu, z. B. für Aufzeichnungen in festen Abständen.
@@ -133,6 +134,7 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 | Anmeldung schlägt nach einem Update von 0.0.3 oder 0.1.0 fehl | Zugangsdaten neu eingeben und speichern. |
 | „Certificate fingerprint does not match“ | Das Zertifikat hat sich geändert, z. B. nach einem Firmware-Update. Prüfe die Adresse und übernimm dann den neuen Fingerabdruck aus dem Log. |
 | „Connection timeout“, obwohl Adresse und Zugangsdaten stimmen | Die lokale REST API der Wärmepumpe kann vorübergehend blockiert sein. Halte die Instanz 5 Minuten an. Hilft das nicht, schalte die REST API in Menü 7.5.15 aus und wieder ein. |
+| „writing is not released“ | Die Option „Schreiben nur für freigegebene Punkte erlauben“ ist aktiv. Setze beim Punkt den Haken in der Spalte „Schreibfreigabe“. |
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
 | „HTTP 403“ beim Schreiben | Die lokale REST API steht vermutlich auf „nur lesen“. Prüfe Menü 7.5.15 an der Wärmepumpe. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
@@ -160,6 +162,13 @@ Die Home-Assistant-Projekte [nibe-smo-mqtt-bridge](https://github.com/whatsinaby
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.11 (in Arbeit)
+
+- Neue Option: Schreiben nur für freigegebene Punkte erlauben
+- Die Seriennummer der Wärmepumpe wird in Logmeldungen und in `info.lastError` gekürzt
+- Fehlermeldungen zeigen, ob das Zertifikat über den Fingerabdruck geprüft wird, vorher stand dort missverständlich `tls=ignore`
+- Werte, die der Adapter selbst ablehnt, z. B. wegen der Schreibsperre, lösen keine Anfrage an die Wärmepumpe mehr aus
 
 ### 0.1.10 (01.01.2027)
 
