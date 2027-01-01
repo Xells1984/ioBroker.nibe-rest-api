@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.9",
+        "version": "0.1.10",
         "news": {
+            "0.1.10": {
+                "en": "Gentler restarts and retries if the heat pump does not respond",
+                "de": "Schonendere Neustarts und neue Versuche, wenn die Wärmepumpe nicht antwortet",
+                "ru": "Более щадящие перезапуски и повторные попытки, если тепловой насос не отвечает",
+                "pt": "Reinícios e novas tentativas mais suaves se a bomba de calor não responder",
+                "nl": "Rustiger herstarten en opnieuw proberen als de warmtepomp niet reageert",
+                "fr": "Redémarrages et nouvelles tentatives plus doux si la pompe à chaleur ne répond pas",
+                "it": "Riavvii e nuovi tentativi più delicati se la pompa di calore non risponde",
+                "es": "Reinicios y reintentos más suaves si la bomba de calor no responde",
+                "pl": "Łagodniejsze restarty i ponowne próby, gdy pompa ciepła nie odpowiada",
+                "uk": "Щадніші перезапуски та повторні спроби, якщо тепловий насос не відповідає",
+                "zh-cn": "热泵无响应时，重启和重试更加温和"
+            },
             "0.1.9": {
                 "en": "Correct values for missing sensors, times, PV power and switches. Node.js 22 or newer is required",
                 "de": "Richtige Werte bei fehlenden Fühlern, Uhrzeiten, PV-Leistung und Schaltern. Node.js 22 oder neuer ist erforderlich",
@@ -107,6 +120,7 @@
         "mode": "daemon",
         "type": "climate-control",
         "compact": true,
+        "stopTimeout": 10000,
         "messagebox": true,
         "connectionType": "local",
         "dataSource": "poll",
