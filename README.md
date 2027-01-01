@@ -101,6 +101,10 @@ Almost every point belongs to a Modbus register. It is shown in the description 
 
 **Attention:** Point ID and Modbus register are different numbers. The outdoor temperature (BT1), for example, has the point ID 4, but the Modbus register 1. Input and holding registers are counted separately. Modbus does not have to be enabled for this.
 
+### Values without a sensor
+
+Points of sensors that are not connected have no value (`null`) and the quality code `0x82`. Values that are no longer updated keep their last value with the quality code `0x42`.
+
 ### Set up recordings last
 
 Until the first discovery is saved, the folder is named after the serial number, afterwards after the device name. Data points are created again when the folder changes. So run the discovery, select the points and choose the display name before you set up scripts or recordings.
@@ -111,8 +115,9 @@ If the heat pump cannot be reached, `info.connection` is `false` and the adapter
 
 ## Writing values
 
-- Numeric points only accept numbers within the limits reported by the heat pump. Empty values and booleans are rejected.
-- Switches only accept `true`, `false`, `1` and `0`.
+- Numeric points only accept numbers within the limits reported by the heat pump. Empty values are rejected.
+- Switches are usually numbers with the values `0` and `1`. They also accept `true` and `false`.
+- Times are written as text, e.g. `01:30`. Some firmware versions may ignore them, the adapter then logs a warning.
 - If a write fails or is ignored by the heat pump, the state is set back to the last known real value and a message is logged.
 - Keep the write lock interval. Frequent writes may wear out the memory of the heat pump.
 - Set the local REST API of the heat pump to read-only if you do not need to write values.
@@ -149,6 +154,8 @@ Many thanks to Maximilian Kramer ([maxik690](https://github.com/maxik690)), who 
 
 The original project thanks Matthias Kleine from haus-automatisierung.com for inspiration and valuable input around ioBroker and other home automation topics.
 
+The Home Assistant projects [nibe-smo-mqtt-bridge](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge), [ha-nibe-local-rest-api](https://github.com/haladam/ha-nibe-local-rest-api) and [HA-Nibe-Local-REST-API](https://github.com/AndiHOK91/HA-Nibe-Local-REST-API) documented peculiarities of the NIBE API that helped to correct this adapter. No code was copied from them.
+
 ## Use of AI
 
 This project was developed with the support of artificial intelligence. The original was created with the help of OpenAI Codex. The fixes, tests, translations, documentation and the icon of this fork were largely created with Claude (Anthropic) on behalf of the maintainer. Tests are run automatically, but there has been no independent review. Use at your own risk.
@@ -159,6 +166,15 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.1.9 (work in progress)
+
+- Sensors that are not connected have no value instead of -3276.8
+- Times and dates are shown (before they were empty), times can be written, e.g. `01:30`
+- Switches that are reported as numbers from 0 to 1 accept `true` and `false`
+- Corrected known errors in the data of the firmware: **PV power (point 29258) was 100 times too high**, maximum compressor frequency (259) 100 times too low, minimum stop temperature of the periodic hot water increase (3702) 5.5 instead of 55 °C
+- Requests are sent one after the other, because simultaneous requests can interrupt the connection
+- Aid mode and smart mode are also sent in the spelling that some firmware versions expect
 
 ### 0.1.8 (2027-01-01)
 

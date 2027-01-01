@@ -44,6 +44,22 @@ class ApiRequestError extends Error {
   isConnectionError;
 }
 const NO_ENABLED_DEVICES_MARKER = "__none__";
+const NOT_CONNECTED_VALUES = {
+  s16: -32768,
+  u16: 65535,
+  s32: -2147483648,
+  u32: 4294967295
+};
+const METADATA_CORRECTIONS = {
+  // PV power: one step is 10 W, not 1 kW
+  29258: { wrong: { unit: "kW", divisor: 1 }, correct: { divisor: 100, decimal: 2 } },
+  // Maximum compressor frequency: the raw value already is the frequency in Hz
+  259: { wrong: { unit: "Hz", divisor: 100 }, correct: { divisor: 1 } },
+  // Stop temperature of the periodic hot water increase (legionella protection): 55 °C, not 5.5 °C
+  3702: { wrong: { divisor: 10, minValue: 55 }, correct: { minValue: 550 } }
+};
+const SECONDS_PER_DAY = 86400;
+const DATE_OFFSET_MS = Date.UTC(2010, 0, 1);
 const INVISIBLE_WORD_JOINERS = /\u00AD|\u034F|\u061C|\u115F|\u1160|\u17B4|\u17B5|\u180B|\u180C|\u180D|\u200B|\u200C|\u200D|\u200E|\u200F|\u202A|\u202B|\u202C|\u202D|\u202E|\u2060|\u2061|\u2062|\u2063|\u2064|\u2065|\u2066|\u2067|\u2068|\u2069|\u206A|\u206B|\u206C|\u206D|\u206E|\u206F|\uFE00|\uFE01|\uFE02|\uFE03|\uFE04|\uFE05|\uFE06|\uFE07|\uFE08|\uFE09|\uFE0A|\uFE0B|\uFE0C|\uFE0D|\uFE0E|\uFE0F|\uFEFF/gu;
 const COMBINING_MARKS = /[\u0300-\u036f]/g;
 class NibeRestApi extends utils.Adapter {
@@ -54,6 +70,8 @@ class NibeRestApi extends utils.Adapter {
   static MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
   /** ioBroker quality code "device not connected". */
   static QUALITY_NOT_CONNECTED = 66;
+  /** ioBroker quality code "sensor not connected". */
+  static QUALITY_SENSOR_NOT_CONNECTED = 130;
   pollTimer;
   customPollTimer;
   pollInProgress = false;
@@ -72,6 +90,8 @@ class NibeRestApi extends utils.Adapter {
   devicesWithLoadedPaths = /* @__PURE__ */ new Set();
   /** Time of the last write attempt per state, used to ignore older poll responses. */
   lastWriteAttempts = /* @__PURE__ */ new Map();
+  /** End of the last queued request, the heat pump must not get several requests at the same time. */
+  requestQueue = Promise.resolve();
   tlsHintLogged = false;
   lastPollError = "";
   /**
@@ -752,7 +772,7 @@ class NibeRestApi extends utils.Adapter {
       await this.setCachedState(pointPath, {
         val: this.convertPointToStateValue(point),
         ack: true,
-        q: point.datavalue.isOk ? 0 : 1
+        q: this.getPointQuality(point)
       });
     }
     if (skippedPoints > 0) {
@@ -857,19 +877,31 @@ class NibeRestApi extends utils.Adapter {
       );
     }
     const path = descriptor.kind === "aidMode" ? `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/aidmode` : `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/smartmode`;
-    const body = descriptor.kind === "aidMode" ? { aidMode: normalizedValue } : { smartMode: normalizedValue };
-    this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
-    const { response } = await this.sendWriteRequest(stateId, { method: "POST", path, body });
-    this.log.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
-    try {
-      await this.refreshSingleState(stateId);
-    } catch (error) {
-      await this.keepUnverifiedValue(stateId, normalizedValue, error);
-      return;
+    for (const key of [descriptor.kind, descriptor.kind.toLowerCase()]) {
+      const body = { [key]: normalizedValue };
+      this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
+      try {
+        const { response } = await this.sendWriteRequest(stateId, { method: "POST", path, body });
+        this.log.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
+      } catch (error) {
+        if (key === descriptor.kind && error.statusCode === 400) {
+          continue;
+        }
+        throw error;
+      }
+      try {
+        await this.refreshSingleState(stateId);
+      } catch (error) {
+        await this.keepUnverifiedValue(stateId, normalizedValue, error);
+        return;
+      }
+      if (((_a = this.stateValueCache.get(stateId)) == null ? void 0 : _a.val) === normalizedValue) {
+        return;
+      }
     }
-    if (((_a = this.stateValueCache.get(stateId)) == null ? void 0 : _a.val) !== normalizedValue) {
-      this.log.warn(`${stateId} was written, but the heat pump still reports another value.`);
-    }
+    this.log.warn(
+      `${stateId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`
+    );
   }
   async handlePointWrite(stateId, value) {
     var _a;
@@ -884,6 +916,8 @@ class NibeRestApi extends utils.Adapter {
     };
     if (descriptor.metadata.variableType === "binary") {
       payload.integerValue = this.parseBinaryWriteValue(value);
+    } else if (descriptor.metadata.variableType === "time" || descriptor.metadata.variableType === "date") {
+      payload.integerValue = this.parseTimeOrDate(value, descriptor.metadata.variableType);
     } else if (this.isStringLikeType(descriptor.metadata.variableType)) {
       if (value == null) {
         throw new Error("Empty value (null) is not allowed");
@@ -913,7 +947,7 @@ class NibeRestApi extends utils.Adapter {
       await this.setCachedState(stateId, {
         val: this.convertPointToStateValue(updatedPoint),
         ack: true,
-        q: updatedPoint.datavalue.isOk ? 0 : 1
+        q: this.getPointQuality(updatedPoint)
       });
       return;
     }
@@ -983,7 +1017,7 @@ class NibeRestApi extends utils.Adapter {
         await this.setCachedState(stateId, {
           val: this.convertPointToStateValue(point),
           ack: true,
-          q: point.datavalue.isOk ? 0 : 1
+          q: this.getPointQuality(point)
         });
       }
       return point;
@@ -1001,16 +1035,15 @@ class NibeRestApi extends utils.Adapter {
     return void 0;
   }
   convertPointToStateValue(point) {
-    var _a;
     const { metadata, datavalue } = point;
-    if (!datavalue) {
+    if (!datavalue || this.isSensorNotConnected(point)) {
       return null;
     }
     if (metadata.variableType === "binary") {
       return Boolean(datavalue.integerValue);
     }
     if (this.isStringLikeType(metadata.variableType)) {
-      return (_a = datavalue.stringValue) != null ? _a : "";
+      return datavalue.stringValue || this.formatTimeOrDate(datavalue.integerValue, metadata.variableType);
     }
     if (typeof datavalue.integerValue === "number") {
       return this.scalePointReadValue(datavalue.integerValue, metadata);
@@ -1019,6 +1052,51 @@ class NibeRestApi extends utils.Adapter {
       return datavalue.stringValue;
     }
     return null;
+  }
+  isSensorNotConnected({ metadata, datavalue }) {
+    return metadata.variableType === "integer" && datavalue.integerValue !== void 0 && datavalue.integerValue === NOT_CONNECTED_VALUES[metadata.variableSize] && (datavalue.integerValue < 0 || !metadata.isWritable);
+  }
+  getPointQuality(point) {
+    if (this.isSensorNotConnected(point)) {
+      return NibeRestApi.QUALITY_SENSOR_NOT_CONNECTED;
+    }
+    return point.datavalue.isOk ? 0 : 1;
+  }
+  /**
+   * Times and dates are reported as numbers: seconds since midnight and days since 2010-01-01.
+   *
+   * @param value Raw value of the heat pump.
+   * @param variableType Type reported by the heat pump.
+   * @returns Text like "01:30" or "2026-12-02", empty for other types and invalid values.
+   */
+  formatTimeOrDate(value, variableType) {
+    if (value === void 0 || value < 0) {
+      return "";
+    }
+    if (variableType === "time" && value <= SECONDS_PER_DAY) {
+      const parts = [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60];
+      return (parts[2] ? parts : parts.slice(0, 2)).map((part) => String(part).padStart(2, "0")).join(":");
+    }
+    if (variableType === "date" && value <= 65535) {
+      return new Date(DATE_OFFSET_MS + value * SECONDS_PER_DAY * 1e3).toISOString().slice(0, 10);
+    }
+    return "";
+  }
+  parseTimeOrDate(value, variableType) {
+    var _a;
+    const text = typeof value === "string" ? value.trim() : "";
+    if (variableType === "time") {
+      const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(text);
+      if (!match) {
+        throw new Error(`Invalid time: ${JSON.stringify(value)}. Expected e.g. "01:30"`);
+      }
+      return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number((_a = match[3]) != null ? _a : 0);
+    }
+    const days = (Date.parse(`${text}T00:00:00Z`) - DATE_OFFSET_MS) / (SECONDS_PER_DAY * 1e3);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || this.formatTimeOrDate(days, "date") !== text) {
+      throw new Error(`Invalid date: ${JSON.stringify(value)}. Expected e.g. "2027-01-31"`);
+    }
+    return days;
   }
   determineIoBrokerType(metadata) {
     if (metadata.variableType === "binary") {
@@ -1054,6 +1132,9 @@ class NibeRestApi extends utils.Adapter {
     throw new Error(`Invalid switch value: ${JSON.stringify(value)}. Allowed: true, false, 1, 0`);
   }
   scalePointWriteValue(value, metadata) {
+    if (typeof value === "boolean" && metadata.minValue === 0 && metadata.maxValue === 1) {
+      return value ? 1 : 0;
+    }
     const numericValue = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
     if (!Number.isFinite(numericValue)) {
       throw new Error(`Invalid numeric value: ${JSON.stringify(value)}`);
@@ -1201,6 +1282,11 @@ class NibeRestApi extends utils.Adapter {
     return normalizedFingerprint;
   }
   async apiRequest(options, discoveryConfig) {
+    const request = this.requestQueue.then(() => this.sendApiRequest(options, discoveryConfig));
+    this.requestQueue = request.catch(() => void 0);
+    return await request;
+  }
+  async sendApiRequest(options, discoveryConfig) {
     var _a;
     const resolvedBaseUrl = ((_a = discoveryConfig == null ? void 0 : discoveryConfig.baseUrl) == null ? void 0 : _a.trim()) || this.config.baseUrl;
     const baseUrl = new URL(resolvedBaseUrl);
@@ -1315,11 +1401,16 @@ class NibeRestApi extends utils.Adapter {
       return {
         title: (_a = this.readString(candidate.title)) != null ? _a : `Point ${pointId}`,
         description: (_b = this.readString(candidate.description)) != null ? _b : "",
-        metadata,
+        metadata: this.correctMetadata(pointId, metadata),
         datavalue
       };
     }
     return void 0;
+  }
+  correctMetadata(pointId, metadata) {
+    const correction = METADATA_CORRECTIONS[pointId];
+    const isWrong = correction && Object.entries(correction.wrong).every(([key, value]) => metadata[key] === value);
+    return isWrong ? { ...metadata, ...correction.correct } : metadata;
   }
   collectPointCandidates(rawPoint, pointId) {
     if (!this.isRecord(rawPoint)) {

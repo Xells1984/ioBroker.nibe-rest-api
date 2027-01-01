@@ -1,8 +1,12 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.8",
+        "version": "0.1.9",
         "news": {
+            "0.1.9": {
+                "en": "Correct values for missing sensors, times, PV power and switches, requests are sent one after the other",
+                "de": "Richtige Werte bei fehlenden Fühlern, Uhrzeiten, PV-Leistung und Schaltern, Anfragen werden nacheinander gesendet"
+            },
             "0.1.8": {
                 "en": "Bug fixes for the device folder name, unexpected responses and the settings page",
                 "de": "Fehlerkorrekturen bei Ordnernamen, unerwarteten Antworten und der Einstellungsseite"
