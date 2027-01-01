@@ -20,10 +20,11 @@ Read and write datapoints of your Nibe Heatpump via REST API (integrated from Fi
 Configure the adapter with the URL of your local NIBE API, for example `https://192.168.2.107:8443`.
 
 - `Username` and `Password`: Used for HTTP Basic authentication.
-- `Basic auth hash`: Optional alternative to username/password. If set, it is sent directly after `Basic `.
-- `Poll interval`: Refresh interval in seconds.
+- `Basic auth hash`: Optional alternative to username/password. If set, it is sent directly after `Basic `. Stored encrypted since 0.1.0. If you update from an older version, enter it again.
+- `Poll interval`: Interval of the complete poll in seconds (default 1800). Use custom poll intervals for single points that are needed more often.
 - `Device IDs`: Optional comma-separated device indexes or serial numbers. Empty means all devices.
 - `Ignore TLS certificate errors`: Helpful for local/self-signed HTTPS certificates.
+- `Certificate fingerprint`: Optional, recommended. Only the device with this SHA-256 fingerprint is accepted, and credentials are not sent to any other device. While certificate errors are ignored and no fingerprint is set, the adapter logs the current fingerprint after startup.
 - `Fetch notifications`: Reads active alarms and exposes them as JSON.
 
 ## Object structure
@@ -33,12 +34,22 @@ The adapter creates one channel per detected device:
 - `devices.<serial>.aidMode`
 - `devices.<serial>.smartMode`
 - `devices.<serial>.product.*`
-- `devices.<serial>.points.<pointId>.value`
-- `devices.<serial>.points.<pointId>.isOk`
+- `devices.<serial>.points.readOnly.<title>`
+- `devices.<serial>.points.writable.<title>`
 - `devices.<serial>.notifications.activeCount`
 - `devices.<serial>.notifications.json`
 
 Writable values from the NIBE API are exposed as writable ioBroker states. Writing to those states sends the change back to the local REST API.
+
+`<serial>` is replaced by the display name of the device, if one is configured. If several points have the same title, the point ID is appended.
+
+## Writing values
+
+- Numeric points only accept numbers within the limits reported by the heat pump. Empty values and booleans are rejected.
+- Switches only accept `true`, `false`, `1` and `0`.
+- If a write fails or is ignored by the heat pump, the state is set back to the last known real value and a message is logged.
+- Keep the write lock interval. Frequent writes may wear out the memory of the heat pump.
+- Set the local REST API of the heat pump to read-only if you do not need to write values.
 
 ## Developer manual
 
@@ -150,6 +161,19 @@ Special thanks to Matthias Kleine from haus-automatisierung.com for inspiration 
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.0 (2027-01-01)
+
+- Validate values before writing: limits, empty values, switches and device modes
+- Failed writes no longer cause an unhandled rejection, the last real value is restored
+- Detect writes that are confirmed but not applied by the heat pump
+- A connection lost during a response no longer stops polling
+- Points missing in a response are flagged instead of deleted
+- Write lock: `0` disables it, parallel writes can no longer bypass it
+- Security: optional certificate pinning, `Basic auth hash` is stored encrypted
+- Security: stored credentials are only sent to the configured address, and only via https
+- Removed a config handler that used the still encrypted password until the restart
+- Made the unit tests executable and extended them
+
 ### 0.0.3 (2026-03-21)
 
 - (Maximilian Kramer) bump minor version

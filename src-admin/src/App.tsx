@@ -264,7 +264,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         super(props, {
             ...props,
             adapterName: "nibe-rest-api",
-            encryptedFields: ["password"],
+            encryptedFields: ["password", "basicAuth"],
             doNotLoadAllObjects: true,
             doNotLoadACL: true,
             translations: {
@@ -354,6 +354,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             deviceDisplayNames,
             deviceIds: settings.deviceIds || "",
             ignoreTlsErrors: settings.ignoreTlsErrors !== false,
+            certFingerprint: String(settings.certFingerprint || "").trim(),
             fetchNotifications: settings.fetchNotifications !== false,
         };
     }
@@ -419,7 +420,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
     }
 
     public override onLoadConfig(newNative: Record<string, unknown>): void {
-        this.onPrepareLoad(newNative, ["password"]);
+        this.onPrepareLoad(newNative, ["password", "basicAuth"]);
         super.onLoadConfig(newNative);
     }
 
@@ -790,6 +791,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 password: native.password || "",
                 basicAuth: native.basicAuth || "",
                 ignoreTlsErrors: native.ignoreTlsErrors !== false,
+                certFingerprint: native.certFingerprint || "",
                 deviceIds: native.deviceIds || "",
             });
 
@@ -862,7 +864,6 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                         onChange={event => this.updateBaseUrlPart("protocol", event.target.value)}
                     >
                         <MenuItem value="https">https</MenuItem>
-                        <MenuItem value="http">http</MenuItem>
                     </TextField>
                     <TextField
                         size="small"
@@ -895,6 +896,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                     />
                     <TextField
                         size="small"
+                        type="password"
                         label={I18n.t("Basic auth hash")}
                         value={native.basicAuth}
                         disabled={!hasBasicAuth && hasUserPass}
@@ -1010,6 +1012,16 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             />
                         }
                         label={I18n.t("Fetch notifications")}
+                    />
+                    <TextField
+                        size="small"
+                        sx={{ gridColumn: "1 / -1" }}
+                        label={I18n.t("Certificate fingerprint (SHA-256, optional)")}
+                        helperText={I18n.t(
+                            "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup.",
+                        )}
+                        value={native.certFingerprint || ""}
+                        onChange={event => this.updateNativeField("certFingerprint", event.target.value)}
                     />
                 </Box>
             </Paper>

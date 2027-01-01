@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "nibe-rest-api",
-    "version": "0.0.3",
+    "version": "0.1.0",
     "news": {
+      "0.1.0": {
+        "en": "Writes are validated, failed writes no longer crash the adapter, certificate pinning, security fixes",
+        "de": "Schreibwerte werden geprüft, fehlgeschlagene Schreibvorgänge beenden den Adapter nicht mehr, Zertifikatsprüfung per Fingerabdruck, Sicherheitskorrekturen"
+      },
       "0.0.3": {
         "en": "bump minor version",
         "de": "stoß kleinere version",
@@ -97,13 +101,16 @@
     "deviceDisplayNames": [],
     "deviceIds": "",
     "ignoreTlsErrors": true,
+    "certFingerprint": "",
     "fetchNotifications": true
   },
   "protectedNative": [
-    "password"
+    "password",
+    "basicAuth"
   ],
   "encryptedNative": [
-    "password"
+    "password",
+    "basicAuth"
   ],
   "objects": [],
   "instanceObjects": [

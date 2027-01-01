@@ -48,6 +48,7 @@ declare global {
             deviceDisplayNames?: DeviceDisplayNameConfig[];
             deviceIds: string;
             ignoreTlsErrors: boolean;
+            certFingerprint?: string;
             fetchNotifications: boolean;
         }
     }

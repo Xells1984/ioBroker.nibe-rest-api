@@ -14,5 +14,7 @@
     "Ignore TLS certificate errors": "Ignorar errores de certificados TLS",
     "Useful for local/self-signed certificates.": "Útil para certificados locales o autofirmados.",
     "Fetch notifications": "Obtener notificaciones",
-    "Reads active alarms for each device during polling.": "Lee las alarmas activas de cada dispositivo durante el sondeo."
+    "Reads active alarms for each device during polling.": "Lee las alarmas activas de cada dispositivo durante el sondeo.",
+    "Certificate fingerprint (SHA-256, optional)": "Certificate fingerprint (SHA-256, optional)",
+    "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup.": "If set, only the device with this certificate is accepted. The adapter writes the current fingerprint to the log on startup."
 }
