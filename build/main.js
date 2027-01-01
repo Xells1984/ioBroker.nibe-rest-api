@@ -34,11 +34,15 @@ module.exports = __toCommonJS(main_exports);
 var utils = __toESM(require("@iobroker/adapter-core"));
 var import_node_buffer = require("node:buffer");
 var https = __toESM(require("node:https"));
+var tls = __toESM(require("node:tls"));
 const NO_ENABLED_DEVICES_MARKER = "__none__";
 const INVISIBLE_WORD_JOINERS = /\u00AD|\u034F|\u061C|\u115F|\u1160|\u17B4|\u17B5|\u180B|\u180C|\u180D|\u200B|\u200C|\u200D|\u200E|\u200F|\u202A|\u202B|\u202C|\u202D|\u202E|\u2060|\u2061|\u2062|\u2063|\u2064|\u2065|\u2066|\u2067|\u2068|\u2069|\u206A|\u206B|\u206C|\u206D|\u206E|\u206F|\uFE00|\uFE01|\uFE02|\uFE03|\uFE04|\uFE05|\uFE06|\uFE07|\uFE08|\uFE09|\uFE0A|\uFE0B|\uFE0C|\uFE0D|\uFE0E|\uFE0F|\uFEFF/gu;
 const COMBINING_MARKS = /[\u0300-\u036f]/g;
 class NibeRestApi extends utils.Adapter {
   static API_REQUEST_TIMEOUT_MS = 15e3;
+  static MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
+  /** ioBroker quality code "device not connected". */
+  static QUALITY_NOT_CONNECTED = 66;
   pollTimer;
   customPollTimer;
   pollInProgress = false;
@@ -53,6 +57,8 @@ class NibeRestApi extends utils.Adapter {
   pointStateDescriptors = /* @__PURE__ */ new Map();
   customPollLastRun = /* @__PURE__ */ new Map();
   unresolvedCustomPolls = /* @__PURE__ */ new Set();
+  missingPointKeys = /* @__PURE__ */ new Set();
+  tlsHintLogged = false;
   /**
    * Creates the adapter instance with the standard ioBroker lifecycle handlers.
    *
@@ -65,7 +71,6 @@ class NibeRestApi extends utils.Adapter {
     });
     this.on("ready", this.onReady.bind(this));
     this.on("stateChange", this.onStateChange.bind(this));
-    this.on("objectChange", this.onObjectChange.bind(this));
     this.on("unload", this.onUnload.bind(this));
     this.on("message", this.onMessage.bind(this));
   }
@@ -105,7 +110,7 @@ class NibeRestApi extends utils.Adapter {
       return;
     }
     this.subscribeStates("devices.*");
-    this.subscribeForeignObjects(`system.adapter.${this.namespace}`);
+    await this.cleanupStaleDeviceFolders();
     await this.cleanupDisabledConfiguredPoints();
     this.logLoadedCustomPollSchedules();
     await this.pollApi();
@@ -131,59 +136,58 @@ class NibeRestApi extends utils.Adapter {
       return;
     }
     const stateId = id.replace(`${this.namespace}.`, "");
-    try {
-      if (this.deviceModes.has(stateId)) {
-        this.ensureWriteLockElapsed(stateId);
-        await this.handleModeWrite(stateId, state.val);
-        this.lastSuccessfulWrites.set(stateId, Date.now());
-        return;
-      }
-      if (this.writablePoints.has(stateId)) {
-        this.ensureWriteLockElapsed(stateId);
-        await this.handlePointWrite(stateId, state.val);
-        this.lastSuccessfulWrites.set(stateId, Date.now());
-        return;
-      }
+    const isMode = this.deviceModes.has(stateId);
+    if (!isMode && !this.writablePoints.has(stateId)) {
       this.log.debug(`Ignoring unsupported write to ${stateId}`);
+      return;
+    }
+    const confirmedState = this.stateValueCache.get(stateId);
+    this.stateValueCache.delete(stateId);
+    try {
+      this.ensureWriteLockElapsed(stateId);
+      const previousWrite = this.lastSuccessfulWrites.get(stateId);
+      this.lastSuccessfulWrites.set(stateId, Date.now());
+      try {
+        if (isMode) {
+          await this.handleModeWrite(stateId, state.val);
+        } else {
+          await this.handlePointWrite(stateId, state.val);
+        }
+      } catch (error) {
+        if (previousWrite === void 0) {
+          this.lastSuccessfulWrites.delete(stateId);
+        } else {
+          this.lastSuccessfulWrites.set(stateId, previousWrite);
+        }
+        throw error;
+      }
     } catch (error) {
-      const message = error.message;
-      this.log.error(`Failed to process write for ${stateId}: ${message}`);
-      await this.setCachedStateValue("info.lastError", message, true);
-      await this.refreshSingleState(stateId);
+      await this.recoverFromFailedWrite(stateId, error, confirmedState);
     }
   }
-  async onObjectChange(id, obj) {
-    var _a;
-    if (id !== `system.adapter.${this.namespace}` || !obj || obj.type !== "instance") {
-      return;
+  async recoverFromFailedWrite(stateId, error, confirmedState) {
+    this.log.error(`Failed to process write for ${stateId}: ${error.message}`);
+    try {
+      await this.setCachedStateValue("info.lastError", error.message, true);
+      await this.refreshSingleState(stateId);
+    } catch (refreshError) {
+      this.log.warn(`Could not read back ${stateId} after failed write: ${refreshError.message}`);
+      if (!confirmedState) {
+        return;
+      }
+      try {
+        await this.setCachedState(stateId, {
+          val: confirmedState.val,
+          ack: true,
+          q: NibeRestApi.QUALITY_NOT_CONNECTED
+        });
+      } catch (restoreError) {
+        this.log.warn(`Could not restore ${stateId}: ${restoreError.message}`);
+      }
     }
-    const native = this.isRecord(obj.native) ? obj.native : void 0;
-    if (!native) {
-      return;
-    }
-    this.config = native;
-    await this.cleanupStaleDeviceFolders(native);
-    await this.cleanupDisabledConfiguredPoints(native);
-    this.log.debug("Applied updated adapter config and cleaned up non-selected points");
-    if (!((_a = this.config.baseUrl) == null ? void 0 : _a.trim()) || !this.getAuthorizationHeaderValue()) {
-      this.log.debug("Skipping immediate sync after config save because connection settings are incomplete");
-      return;
-    }
-    if (this.pollInProgress) {
-      this.log.debug(
-        "Config updated while polling was in progress. New points will be synced in the current or next cycle"
-      );
-      return;
-    }
-    this.log.debug("Triggering immediate sync after config save");
-    if (this.pollTimer) {
-      clearTimeout(this.pollTimer);
-      this.pollTimer = void 0;
-    }
-    void this.pollApi();
   }
   async onMessage(obj) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     if (!obj.command) {
       return;
     }
@@ -199,7 +203,8 @@ class NibeRestApi extends utils.Adapter {
           password: this.readString(payload.password),
           basicAuth: (_c = this.readString(payload.basicAuth)) == null ? void 0 : _c.trim(),
           ignoreTlsErrors: typeof payload.ignoreTlsErrors === "boolean" ? payload.ignoreTlsErrors : void 0,
-          deviceIds: (_d = this.readString(payload.deviceIds)) == null ? void 0 : _d.trim()
+          certFingerprint: (_d = this.readString(payload.certFingerprint)) == null ? void 0 : _d.trim(),
+          deviceIds: (_e = this.readString(payload.deviceIds)) == null ? void 0 : _e.trim()
         };
         const catalog = await this.buildDiscoveredPointCatalog(discoveryConfig);
         this.log.debug(`Discovery finished with ${catalog.length} point(s)`);
@@ -208,7 +213,7 @@ class NibeRestApi extends utils.Adapter {
       }
       if (obj.command === "getPointOptions") {
         const payload = this.isRecord(obj.message) ? obj.message : {};
-        const deviceId = (_e = this.readString(payload.deviceId)) == null ? void 0 : _e.trim();
+        const deviceId = (_f = this.readString(payload.deviceId)) == null ? void 0 : _f.trim();
         const options = await this.getDiscoveredPointOptions(deviceId);
         this.sendMessageResponse(obj, options);
         return;
@@ -219,7 +224,7 @@ class NibeRestApi extends utils.Adapter {
         return;
       }
       if (obj.command === "getIntervalProfileOptions") {
-        this.log.debug(`Received admin message getIntervalProfileOptions from ${(_f = obj.from) != null ? _f : "unknown"}`);
+        this.log.debug(`Received admin message getIntervalProfileOptions from ${(_g = obj.from) != null ? _g : "unknown"}`);
         const options = this.getIntervalProfileOptions();
         this.sendMessageResponse(obj, options);
       }
@@ -630,8 +635,13 @@ class NibeRestApi extends utils.Adapter {
       const baseName = this.getPointStateBaseName(point.title);
       const countKey = `${point.metadata.isWritable ? "writable" : "readOnly"}:${baseName}`;
       const pointStateId = ((_b = pointNameCounts.get(countKey)) != null ? _b : 0) > 1 ? `${baseName}_${pointId}` : baseName;
-      const pointPath = `${pointGroupPath}.${pointStateId}`;
       const pointIndexKey = this.getPointIndexKey(deviceId, pointId);
+      const previousPath = this.pointStateIndex.get(pointIndexKey);
+      const pointPath = previousPath && [`${pointGroupPath}.${baseName}`, `${pointGroupPath}.${baseName}_${pointId}`].includes(previousPath) ? previousPath : `${pointGroupPath}.${pointStateId}`;
+      if (previousPath && previousPath !== pointPath) {
+        this.pointStateDescriptors.delete(previousPath);
+        this.writablePoints.delete(previousPath);
+      }
       await this.upsertState(pointPath, {
         name: point.title || `Point ${pointId}`,
         role: this.determinePointRole(point.metadata),
@@ -669,23 +679,47 @@ class NibeRestApi extends utils.Adapter {
     if (skippedPoints > 0) {
       this.log.debug(`Skipped ${skippedPoints} invalid points on device ${deviceId}`);
     }
-    for (const pointIndexKey of Array.from(this.pointStateIndex.keys())) {
-      if (!pointIndexKey.startsWith(`${deviceId}:`) || discoveredPointKeys.has(pointIndexKey)) {
-        continue;
-      }
-      const stateId = this.pointStateIndex.get(pointIndexKey);
-      this.pointStateIndex.delete(pointIndexKey);
-      if (stateId) {
-        this.pointStateDescriptors.delete(stateId);
-        this.writablePoints.delete(stateId);
-        this.stateValueCache.delete(stateId);
-        this.objectDefinitionCache.delete(stateId);
-        await this.delObjectAsync(stateId);
-      }
-    }
+    await this.markMissingPoints(deviceId, discoveredPointKeys);
     this.log.debug(
       `Poll points for device ${deviceId}: response ${pointsResponseDurationMs}ms, preparation ${Date.now() - pointsPreparationStartedAt}ms, ${normalizedPoints.length} point(s)`
     );
+  }
+  /**
+   * Flags points that are missing in the current response. The objects are kept on purpose, because deleting them
+   * would also delete their custom settings (e.g. history/influxdb) after a single incomplete response.
+   *
+   * @param deviceId Device the response belongs to.
+   * @param receivedPointKeys Index keys of all points contained in the response.
+   */
+  async markMissingPoints(deviceId, receivedPointKeys) {
+    let newlyMissing = 0;
+    for (const [pointIndexKey, stateId] of this.pointStateIndex.entries()) {
+      if (!pointIndexKey.startsWith(`${deviceId}:`)) {
+        continue;
+      }
+      if (receivedPointKeys.has(pointIndexKey)) {
+        this.missingPointKeys.delete(pointIndexKey);
+        continue;
+      }
+      if (this.missingPointKeys.has(pointIndexKey)) {
+        continue;
+      }
+      this.missingPointKeys.add(pointIndexKey);
+      newlyMissing++;
+      const lastState = this.stateValueCache.get(stateId);
+      if (lastState) {
+        await this.setCachedState(stateId, {
+          val: lastState.val,
+          ack: true,
+          q: NibeRestApi.QUALITY_NOT_CONNECTED
+        });
+      }
+    }
+    if (newlyMissing > 0) {
+      this.log.warn(
+        `${newlyMissing} known point(s) are missing in the response of device ${deviceId}. Their objects are kept.`
+      );
+    }
   }
   async syncNotifications(devicePath, deviceId) {
     const notificationsRequestStartedAt = Date.now();
@@ -720,6 +754,12 @@ class NibeRestApi extends utils.Adapter {
       return;
     }
     const normalizedValue = String(value);
+    const allowedValues = descriptor.kind === "aidMode" ? ["off", "on"] : ["normal", "away"];
+    if (!allowedValues.includes(normalizedValue)) {
+      throw new Error(
+        `Invalid value "${normalizedValue}" for ${descriptor.kind}. Allowed: ${allowedValues.join(", ")}`
+      );
+    }
     const path = descriptor.kind === "aidMode" ? `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/aidmode` : `/api/v1/devices/${encodeURIComponent(descriptor.deviceId)}/smartmode`;
     const body = descriptor.kind === "aidMode" ? { aidMode: normalizedValue } : { smartMode: normalizedValue };
     this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
@@ -739,9 +779,12 @@ class NibeRestApi extends utils.Adapter {
       variableId: descriptor.pointId
     };
     if (descriptor.metadata.variableType === "binary") {
-      payload.integerValue = value ? 1 : 0;
+      payload.integerValue = this.parseBinaryWriteValue(value);
     } else if (this.isStringLikeType(descriptor.metadata.variableType)) {
-      payload.stringValue = value == null ? "" : String(value);
+      if (value == null) {
+        throw new Error("Empty value (null) is not allowed");
+      }
+      payload.stringValue = String(value);
     } else {
       payload.integerValue = this.scalePointWriteValue(value, descriptor.metadata);
     }
@@ -769,7 +812,12 @@ class NibeRestApi extends utils.Adapter {
       });
       return;
     }
-    await this.refreshSingleState(stateId);
+    const currentPoint = await this.refreshSingleState(stateId);
+    if (currentPoint && payload.integerValue !== void 0 && currentPoint.datavalue.integerValue !== payload.integerValue) {
+      this.log.warn(
+        `Point ${descriptor.pointId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`
+      );
+    }
   }
   async refreshSingleState(stateId) {
     var _a;
@@ -782,8 +830,12 @@ class NibeRestApi extends utils.Adapter {
       if (!this.isValidPointValue(point)) {
         throw new Error(`Point ${pointDescriptor.pointId} has no metadata or datavalue`);
       }
-      await this.setCachedStateValue(stateId, this.convertPointToStateValue(point), true);
-      return;
+      await this.setCachedState(stateId, {
+        val: this.convertPointToStateValue(point),
+        ack: true,
+        q: point.datavalue.isOk ? 0 : 1
+      });
+      return point;
     }
     const deviceDescriptor = this.deviceModes.get(stateId);
     if (deviceDescriptor) {
@@ -793,6 +845,7 @@ class NibeRestApi extends utils.Adapter {
       const value = deviceDescriptor.kind === "aidMode" ? device.aidMode : device.smartMode;
       await this.setCachedStateValue(stateId, value, true);
     }
+    return void 0;
   }
   convertPointToStateValue(point) {
     var _a;
@@ -839,13 +892,31 @@ class NibeRestApi extends utils.Adapter {
     const divisor = metadata.divisor || 1;
     return integerValue / divisor;
   }
+  parseBinaryWriteValue(value) {
+    const normalizedValue = typeof value === "string" ? value.trim().toLowerCase() : value;
+    if (normalizedValue === true || normalizedValue === 1 || normalizedValue === "true" || normalizedValue === "1") {
+      return 1;
+    }
+    if (normalizedValue === false || normalizedValue === 0 || normalizedValue === "false" || normalizedValue === "0") {
+      return 0;
+    }
+    throw new Error(`Invalid switch value: ${JSON.stringify(value)}. Allowed: true, false, 1, 0`);
+  }
   scalePointWriteValue(value, metadata) {
-    const numericValue = typeof value === "number" ? value : Number(value);
+    const numericValue = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
     if (!Number.isFinite(numericValue)) {
-      throw new Error(`Invalid numeric value: ${value}`);
+      throw new Error(`Invalid numeric value: ${JSON.stringify(value)}`);
     }
     const divisor = metadata.divisor || 1;
-    return Math.round(numericValue * divisor);
+    const rawValue = Math.round(numericValue * divisor);
+    const { minValue, maxValue } = metadata;
+    const hasLimits = !(minValue === 0 && maxValue === 0) && minValue <= maxValue;
+    if (hasLimits && (rawValue < minValue || rawValue > maxValue)) {
+      throw new Error(
+        `Value ${numericValue} is out of range (${minValue / divisor} to ${maxValue / divisor}). Nothing was written.`
+      );
+    }
+    return rawValue;
   }
   isStringLikeType(variableType) {
     return variableType === "string" || variableType === "time" || variableType === "date" || variableType === "unknown";
@@ -868,14 +939,30 @@ class NibeRestApi extends utils.Adapter {
     throw new Error(`Write lock active for ${stateId}. Try again in ${remainingSeconds}s`);
   }
   getWriteLockIntervalMs() {
-    const lockIntervalSeconds = Math.max(Number(this.config.writeLockInterval) || 120, 0);
-    return lockIntervalSeconds * 1e3;
+    var _a;
+    const configuredSeconds = Number((_a = this.config.writeLockInterval) != null ? _a : 120);
+    return (Number.isFinite(configuredSeconds) ? Math.max(configuredSeconds, 0) : 120) * 1e3;
+  }
+  getCredentials(discoveryConfig) {
+    var _a, _b, _c;
+    if ((discoveryConfig == null ? void 0 : discoveryConfig.baseUrl) && !this.isConfiguredOrigin(discoveryConfig.baseUrl)) {
+      return discoveryConfig;
+    }
+    return {
+      basicAuth: (_a = discoveryConfig == null ? void 0 : discoveryConfig.basicAuth) != null ? _a : this.config.basicAuth,
+      username: (_b = discoveryConfig == null ? void 0 : discoveryConfig.username) != null ? _b : this.config.username,
+      password: (_c = discoveryConfig == null ? void 0 : discoveryConfig.password) != null ? _c : this.config.password
+    };
+  }
+  isConfiguredOrigin(baseUrl) {
+    try {
+      return new URL(baseUrl).origin === new URL(this.config.baseUrl).origin;
+    } catch {
+      return false;
+    }
   }
   getAuthorizationHeaderValue(discoveryConfig) {
-    var _a, _b, _c;
-    const basicAuth = (_a = discoveryConfig == null ? void 0 : discoveryConfig.basicAuth) != null ? _a : this.config.basicAuth;
-    const username = (_b = discoveryConfig == null ? void 0 : discoveryConfig.username) != null ? _b : this.config.username;
-    const password = (_c = discoveryConfig == null ? void 0 : discoveryConfig.password) != null ? _c : this.config.password;
+    const { basicAuth, username, password } = this.getCredentials(discoveryConfig);
     if (basicAuth == null ? void 0 : basicAuth.trim()) {
       return `Basic ${basicAuth.trim()}`;
     }
@@ -886,10 +973,7 @@ class NibeRestApi extends utils.Adapter {
     return `Basic ${token}`;
   }
   getAuthorizationMode(discoveryConfig) {
-    var _a, _b, _c;
-    const basicAuth = (_a = discoveryConfig == null ? void 0 : discoveryConfig.basicAuth) != null ? _a : this.config.basicAuth;
-    const username = (_b = discoveryConfig == null ? void 0 : discoveryConfig.username) != null ? _b : this.config.username;
-    const password = (_c = discoveryConfig == null ? void 0 : discoveryConfig.password) != null ? _c : this.config.password;
+    const { basicAuth, username, password } = this.getCredentials(discoveryConfig);
     if (basicAuth == null ? void 0 : basicAuth.trim()) {
       return "basicHash";
     }
@@ -915,22 +999,80 @@ class NibeRestApi extends utils.Adapter {
     const tlsMode = ((_a = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _a : this.config.ignoreTlsErrors) ? "tls=ignore" : "tls=strict";
     return `${(_b = options.method) != null ? _b : "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})`;
   }
-  async apiRequest(options, discoveryConfig) {
+  createHttpsAgent(discoveryConfig) {
     var _a, _b;
+    const ignoreTlsErrors = (_a = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _a : this.config.ignoreTlsErrors;
+    const expectedFingerprint = this.normalizeFingerprint(
+      (_b = discoveryConfig == null ? void 0 : discoveryConfig.certFingerprint) != null ? _b : this.config.certFingerprint
+    );
+    const agent = new https.Agent({ rejectUnauthorized: !ignoreTlsErrors });
+    if (!ignoreTlsErrors && !expectedFingerprint) {
+      return agent;
+    }
+    const createConnection = (connectionOptions, callback) => {
+      const onError = (error) => callback(error);
+      const socket = tls.connect({
+        ...connectionOptions,
+        // A matching pinned certificate is sufficient, it does not have to be signed by a known CA.
+        rejectUnauthorized: !ignoreTlsErrors && !expectedFingerprint
+      });
+      socket.setTimeout(
+        NibeRestApi.API_REQUEST_TIMEOUT_MS,
+        () => socket.destroy(new Error(`Connection timeout after ${NibeRestApi.API_REQUEST_TIMEOUT_MS}ms`))
+      );
+      socket.once("error", onError);
+      socket.once("secureConnect", () => {
+        var _a2;
+        const fingerprint = (_a2 = socket.getPeerCertificate().fingerprint256) != null ? _a2 : "";
+        if (expectedFingerprint && this.normalizeFingerprint(fingerprint) !== expectedFingerprint) {
+          socket.destroy(
+            new Error(
+              `Certificate fingerprint does not match. Received SHA-256 fingerprint: ${fingerprint}`
+            )
+          );
+          return;
+        }
+        if (!expectedFingerprint && !this.tlsHintLogged) {
+          this.tlsHintLogged = true;
+          this.log.info(
+            `The TLS certificate is not verified. To pin it, enter this SHA-256 fingerprint in the adapter settings: ${fingerprint}`
+          );
+        }
+        socket.setTimeout(0);
+        socket.removeListener("error", onError);
+        callback(null, socket);
+      });
+      return void 0;
+    };
+    agent.createConnection = createConnection;
+    return agent;
+  }
+  normalizeFingerprint(fingerprint) {
+    return (fingerprint != null ? fingerprint : "").replace(/[^0-9a-f]/gi, "").toUpperCase();
+  }
+  async apiRequest(options, discoveryConfig) {
+    var _a;
     const resolvedBaseUrl = ((_a = discoveryConfig == null ? void 0 : discoveryConfig.baseUrl) == null ? void 0 : _a.trim()) || this.config.baseUrl;
     const baseUrl = new URL(resolvedBaseUrl);
+    if (baseUrl.protocol !== "https:") {
+      throw new Error("Only https:// is supported, credentials must not be sent unencrypted");
+    }
+    const authorization = this.getAuthorizationHeaderValue(discoveryConfig);
+    if (!authorization) {
+      throw new Error("Missing authentication. Configure username/password or a Basic auth hash.");
+    }
     const requestPath = new URL(options.path, `${baseUrl.origin}/`);
     const body = options.body == null ? void 0 : JSON.stringify(options.body);
     const headers = {
       Accept: "application/json",
-      Authorization: (_b = this.getAuthorizationHeaderValue(discoveryConfig)) != null ? _b : ""
+      Authorization: authorization
     };
     if (body) {
       headers["Content-Type"] = "application/json";
       headers["Content-Length"] = import_node_buffer.Buffer.byteLength(body).toString();
     }
     return await new Promise((resolve, reject) => {
-      var _a2, _b2;
+      var _a2;
       const request = https.request(
         {
           protocol: requestPath.protocol,
@@ -939,15 +1081,29 @@ class NibeRestApi extends utils.Adapter {
           path: `${requestPath.pathname}${requestPath.search}`,
           method: (_a2 = options.method) != null ? _a2 : "GET",
           headers,
-          agent: new https.Agent({
-            rejectUnauthorized: !((_b2 = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _b2 : this.config.ignoreTlsErrors)
-          })
+          agent: this.createHttpsAgent(discoveryConfig)
         },
         (response) => {
           let rawData = "";
           response.setEncoding("utf8");
+          response.on("error", (error) => {
+            reject(
+              new Error(
+                this.formatApiErrorMessage(
+                  options,
+                  requestPath,
+                  void 0,
+                  error.message,
+                  discoveryConfig
+                )
+              )
+            );
+          });
           response.on("data", (chunk) => {
             rawData += chunk;
+            if (rawData.length > NibeRestApi.MAX_RESPONSE_BYTES) {
+              response.destroy(new Error("Response is too large"));
+            }
           });
           response.on("end", () => {
             var _a3;
@@ -1522,7 +1678,10 @@ Point ID: ${pointId}` : `Point ID: ${pointId}`;
   }
 }
 if (require.main !== module) {
-  module.exports = (options) => new NibeRestApi(options);
+  module.exports = Object.assign(
+    (options) => new NibeRestApi(options),
+    { NibeRestApi }
+  );
 } else {
   (() => new NibeRestApi())();
 }
