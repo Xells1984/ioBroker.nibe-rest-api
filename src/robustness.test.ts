@@ -184,6 +184,23 @@ describe("robustness", () => {
         expect(() => adapter.formatApiErrorMessage({ path: "/x" }, url, 500, '{"error":{"code":1}}')).not.to.throw();
     });
 
+    it("explains a refused write, but not other errors", () => {
+        const url = new URL("https://10.0.0.2:8443/x");
+        const format = (method: string | undefined, status: number): string =>
+            adapter.formatApiErrorMessage({ method, path: "/x" }, url, status, '{"error":"wrong deviceId"}');
+        for (const method of ["PATCH", "POST"]) {
+            expect(format(method, 403)).to.contain("wrong deviceId").and.to.contain("read-only");
+        }
+        expect(format(undefined, 403)).not.to.contain("read-only");
+        expect(format("PATCH", 400)).not.to.contain("read-only");
+    });
+
+    it("uses the serial number if the heat pump reports no product name", async () => {
+        devices = [device("S9", "")];
+        await adapter.pollApi();
+        expect(adapter.states.get("devices.S9.points.readOnly.Outdoor").val).to.equal(5.5);
+    });
+
     it("rejects an invalid certificate fingerprint instead of ignoring it", () => {
         adapter.config.ignoreTlsErrors = true;
         adapter.config.certFingerprint = "xyz";

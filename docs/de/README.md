@@ -11,6 +11,8 @@ Dies ist ein Fork von [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik
 ## Voraussetzungen
 
 - NIBE S-Serie ab Firmware 4.6.4. Das Original wurde mit einer S1155 entwickelt. Das Auslesen ist außerdem mit einer S1255-6 bestätigt.
+- SMO S40: hat die lokale REST API und sollte funktionieren, wurde mit diesem Adapter aber noch nicht getestet.
+- Nicht unterstützt: SMO 20, SMO 40 (ohne „S“) und die F-Serie, denn sie haben keine lokale REST API.
 - Node.js 20, js-controller 6.0.11 und Admin 7.6.20, jeweils oder neuer
 
 ## Installation
@@ -122,6 +124,7 @@ Ist die Wärmepumpe nicht erreichbar, steht `info.connection` auf `false`, und d
 | Anmeldung schlägt nach einem Update von 0.0.3 fehl | Zugangsdaten neu eingeben und speichern. |
 | „Certificate fingerprint does not match“ | Das Zertifikat hat sich geändert, z. B. nach einem Firmware-Update. Prüfe die Adresse und übernimm dann den neuen Fingerabdruck aus dem Log. |
 | „out of range“ beim Schreiben | Der Wert liegt außerhalb der gemeldeten Grenzen. Es wurde nichts geschrieben. |
+| „HTTP 403“ beim Schreiben | Die lokale REST API steht vermutlich auf „nur lesen“. Prüfe Menü 7.5.15 an der Wärmepumpe. |
 | Wert springt nach dem Schreiben zurück | Die Wärmepumpe hat ihn nicht übernommen. Prüfe, ob die REST API schreiben darf. |
 
 ## Entwicklung
@@ -145,6 +148,11 @@ Das Originalprojekt dankt Matthias Kleine von haus-automatisierung.com für Insp
 Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das Original entstand mit Hilfe von OpenAI Codex. Die Korrekturen, Tests, Übersetzungen, Anleitungen und das Symbol dieses Forks wurden größtenteils mit Claude (Anthropic) im Auftrag des Betreuers erstellt. Die Tests laufen automatisch, eine unabhängige Prüfung gab es nicht. Die Nutzung erfolgt auf eigenes Risiko.
 
 ## Änderungsverlauf
+
+### 0.1.7 (01.01.2027)
+
+- Klarer Hinweis, wenn die Wärmepumpe das Schreiben ablehnt, weil die lokale REST API auf „nur lesen“ steht (HTTP 403)
+- Anleitung: Angaben zu SMO S40 und SMO 40 ergänzt
 
 ### 0.1.6 (01.01.2027)
 

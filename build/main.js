@@ -1103,7 +1103,7 @@ class NibeRestApi extends utils.Adapter {
     return "none";
   }
   formatApiErrorMessage(options, requestPath, statusCode, rawData, discoveryConfig) {
-    var _a, _b;
+    var _a, _b, _c;
     let details = statusCode != null ? `HTTP ${statusCode}` : "request failed";
     try {
       const parsed = rawData ? JSON.parse(rawData) : void 0;
@@ -1116,8 +1116,10 @@ class NibeRestApi extends utils.Adapter {
       }
     }
     const compactDetails = details.slice(0, 300).replace(/\s+/g, " ").trim();
-    const tlsMode = ((_a = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _a : this.config.ignoreTlsErrors) ? "tls=ignore" : "tls=strict";
-    return `${(_b = options.method) != null ? _b : "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})`;
+    const isRefusedWrite = statusCode === 403 && ((_a = options.method) != null ? _a : "GET") !== "GET";
+    const hint = isRefusedWrite ? ". HTTP 403: The heat pump refused the write access. The local REST API is probably set to read-only, check menu 7.5.15." : "";
+    const tlsMode = ((_b = discoveryConfig == null ? void 0 : discoveryConfig.ignoreTlsErrors) != null ? _b : this.config.ignoreTlsErrors) ? "tls=ignore" : "tls=strict";
+    return `${(_c = options.method) != null ? _c : "GET"} ${requestPath.pathname}${requestPath.search} at ${requestPath.origin} failed: ${compactDetails} (auth=${this.getAuthorizationMode(discoveryConfig)}, ${tlsMode})${hint}`;
   }
   createHttpsAgent(discoveryConfig) {
     var _a, _b;
