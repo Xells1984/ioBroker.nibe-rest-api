@@ -170,7 +170,7 @@ This project was developed with the support of artificial intelligence. The orig
     ### **WORK IN PROGRESS**
 -->
 
-### 0.1.11 (work in progress)
+### 0.1.11 (2027-01-01)
 
 - New option: only allow writing to released points
 - The serial number of the heat pump is shortened in log messages and in `info.lastError`

@@ -163,7 +163,7 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 
 ## Änderungsverlauf
 
-### 0.1.11 (in Arbeit)
+### 0.1.11 (01.01.2027)
 
 - Neue Option: Schreiben nur für freigegebene Punkte erlauben
 - Die Seriennummer der Wärmepumpe wird in Logmeldungen und in `info.lastError` gekürzt
