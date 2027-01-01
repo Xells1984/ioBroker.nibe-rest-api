@@ -161,7 +161,7 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 
 ## Änderungsverlauf
 
-### 0.1.10 (in Arbeit)
+### 0.1.10 (01.01.2027)
 
 - Neustarts schonen die Wärmepumpe: Eine laufende Anfrage wird vor dem Stoppen beendet, die erste Anfrage kommt 3 Sekunden nach dem Start
 - Bei Verbindungsabbruch wächst der Abstand zwischen den Versuchen auf bis zu 5 Minuten

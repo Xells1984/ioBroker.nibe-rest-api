@@ -168,7 +168,7 @@ This project was developed with the support of artificial intelligence. The orig
     ### **WORK IN PROGRESS**
 -->
 
-### 0.1.10 (work in progress)
+### 0.1.10 (2027-01-01)
 
 - Restarts are gentler for the heat pump: a running request is finished before the adapter stops, the first request is sent 3 seconds after the start
 - If the connection is lost, the time between the retries increases to up to 5 minutes
