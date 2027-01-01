@@ -160,7 +160,7 @@ This project was developed with the support of artificial intelligence. The orig
     ### **WORK IN PROGRESS**
 -->
 
-### 0.1.8 (work in progress)
+### 0.1.8 (2027-01-01)
 
 - An unexpected response without a device list is reported as an error instead of a successful connection
 - A display name with a dot at the end no longer stops polling

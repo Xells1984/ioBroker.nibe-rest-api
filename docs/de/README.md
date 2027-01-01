@@ -153,7 +153,7 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 
 ## Änderungsverlauf
 
-### 0.1.8 (in Arbeit)
+### 0.1.8 (01.01.2027)
 
 - Eine unerwartete Antwort ohne Geräteliste wird als Fehler gemeldet und nicht mehr als erfolgreiche Verbindung
 - Ein Anzeigename mit Punkt am Ende hält die Abfrage nicht mehr an
