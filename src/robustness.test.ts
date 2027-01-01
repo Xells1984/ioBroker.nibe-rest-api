@@ -213,6 +213,37 @@ describe("robustness", () => {
         }
     });
 
+    it("keeps an accepted value if only reading back fails", async () => {
+        hook = options => {
+            if (!options.method && /points\/1$|devices\/S1$/.test(options.path)) {
+                throw new Error("timeout");
+            }
+            return options.method === "POST" ? "empty" : undefined;
+        };
+        await write(SETPOINT, 25);
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 25, ack: true, q: 0x42 });
+        await write("devices.S1.smartMode", "away");
+        expect(adapter.states.get("devices.S1.smartMode")).to.deep.include({ val: "away", ack: true, q: 0x42 });
+        hook = () => undefined;
+        await new Promise(resolve => setTimeout(resolve, 2));
+        await adapter.pollApi();
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 25, q: 0 });
+    });
+
+    it("flags old alarms and points that changed their write access", async () => {
+        const count = "devices.S1.notifications.activeCount";
+        adapter.config.fetchNotifications = true;
+        hook = options => (options.path.endsWith("/notifications") ? { alarms: [{}] } : undefined);
+        await adapter.pollApi();
+        expect(adapter.states.get(count)).to.deep.equal({ val: 1, ack: true });
+        adapter.config.fetchNotifications = false;
+        points[1] = point("Setpoint", 220, false);
+        await adapter.pollApi();
+        expect(adapter.states.get(count)).to.deep.include({ val: 1, q: 0x42 });
+        expect(adapter.states.get(SETPOINT)).to.deep.include({ val: 21, q: 0x42 });
+        expect(adapter.states.get("devices.S1.points.readOnly.Setpoint")).to.deep.include({ val: 22, q: 0 });
+    });
+
     it("never creates folder names that ioBroker rejects", () => {
         const folder = (displayName: string): string =>
             adapter.getDevicePath("S1", { deviceDisplayNames: [{ deviceId: "S1", displayName }] });

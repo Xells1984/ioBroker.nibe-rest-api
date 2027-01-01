@@ -165,6 +165,9 @@ This project was developed with the support of artificial intelligence. The orig
 - An unexpected response without a device list is reported as an error instead of a successful connection
 - A display name with a dot at the end no longer stops polling
 - Settings page: spaces can be typed in the display name, a failed discovery is shown as an error
+- A written value is kept if it only could not be read back, before the old value was shown
+- Old alarms and data points that are no longer updated are flagged with a quality code
+- Settings page: a device name changed by a firmware update no longer changes the folder, the complete poll interval can be cleared and typed again
 - Removed unused functions, documentation about updates and the tested Node.js versions
 
 ### 0.1.7 (2027-01-01)

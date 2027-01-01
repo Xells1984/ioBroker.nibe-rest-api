@@ -354,7 +354,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             username: settings.username || "",
             password: settings.password || "",
             basicAuth: settings.basicAuth || "",
-            pollInterval: Number.isFinite(rawPollInterval) && rawPollInterval > 0 ? rawPollInterval : 1800,
+            pollInterval: Number.isFinite(rawPollInterval) && rawPollInterval >= 0 ? rawPollInterval : 1800,
             writeLockInterval:
                 Number.isFinite(rawWriteLockInterval) && rawWriteLockInterval >= 0 ? rawWriteLockInterval : 120,
             stateUpdateMode: settings.stateUpdateMode === "always" ? "always" : "onValueChange",
@@ -847,11 +847,15 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 ]),
             );
 
+            // The device name determines the folder. Keep it, otherwise a name changed by a firmware update would delete the
+            // data points including their recording settings.
+            const previousNames = new Map(currentCatalog.map(entry => [entry.deviceId, entry.deviceName]));
+
             const catalog = response.map(entry => {
                 const preserved = previousAssignments.get(getPointKey(entry));
                 return {
                     ...entry,
-                    deviceName: entry.deviceName || entry.deviceId || "",
+                    deviceName: previousNames.get(entry.deviceId) || entry.deviceName || entry.deviceId || "",
                     enabled: preserved ? preserved.enabled : true,
                     intervalProfileId: preserved ? preserved.intervalProfileId : "",
                 };
@@ -980,10 +984,12 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                             size="small"
                             type="number"
                             label={I18n.t("Complete poll interval (seconds)")}
-                            value={native.pollInterval}
+                            // 0 is an empty field while typing, the default is used when saving
+                            value={native.pollInterval || ""}
+                            placeholder="1800"
                             inputProps={{ min: 10 }}
                             onChange={event =>
-                                this.updateNativeField("pollInterval", Number(event.target.value) || 1800)
+                                this.updateNativeField("pollInterval", Math.max(Number(event.target.value) || 0, 0))
                             }
                         />
                         <Alert

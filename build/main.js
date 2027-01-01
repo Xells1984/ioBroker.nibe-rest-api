@@ -545,12 +545,18 @@ class NibeRestApi extends utils.Adapter {
     await this.ensureDeviceObjects(devicePath, deviceId, deviceDisplayName);
     await this.syncDeviceSummary(devicePath, deviceId, device, requestedAt);
     await this.syncPoints(devicePath, deviceId);
+    let notificationsUpdated = false;
     if (this.config.fetchNotifications) {
       try {
         await this.syncNotifications(devicePath, deviceId);
+        notificationsUpdated = true;
       } catch (error) {
         this.log.warn(`Could not read notifications of device ${deviceId}: ${error.message}`);
       }
+    }
+    if (!notificationsUpdated) {
+      await this.flagOutdatedState(`${devicePath}.notifications.activeCount`);
+      await this.flagOutdatedState(`${devicePath}.notifications.json`);
     }
     this.log.debug(`Poll device ${deviceId} synchronized in ${Date.now() - syncStartedAt}ms`);
   }
@@ -706,6 +712,11 @@ class NibeRestApi extends utils.Adapter {
       if (previousPath && previousPath !== pointPath) {
         this.pointStateDescriptors.delete(previousPath);
         this.writablePoints.delete(previousPath);
+        if (await this.flagOutdatedState(previousPath)) {
+          this.log.info(
+            `Point ${pointId} moved from ${previousPath} to ${pointPath}, because the heat pump changed its write access. The old data point is no longer updated.`
+          );
+        }
       }
       await this.upsertState(pointPath, {
         name: point.title || `Point ${pointId}`,
@@ -782,7 +793,6 @@ class NibeRestApi extends utils.Adapter {
    * @param receivedPointKeys Index keys of all points contained in the response.
    */
   async markMissingPoints(deviceId, receivedPointKeys) {
-    var _a;
     let newlyMissing = 0;
     for (const [pointIndexKey, stateId] of this.pointStateIndex.entries()) {
       if (!pointIndexKey.startsWith(`${deviceId}:`)) {
@@ -797,14 +807,7 @@ class NibeRestApi extends utils.Adapter {
       }
       this.missingPointKeys.add(pointIndexKey);
       newlyMissing++;
-      const lastState = (_a = this.stateValueCache.get(stateId)) != null ? _a : await this.getStateAsync(stateId);
-      if (lastState) {
-        await this.setCachedState(stateId, {
-          val: lastState.val,
-          ack: true,
-          q: NibeRestApi.QUALITY_NOT_CONNECTED
-        });
-      }
+      await this.flagOutdatedState(stateId);
     }
     if (newlyMissing > 0) {
       this.log.warn(
@@ -858,7 +861,12 @@ class NibeRestApi extends utils.Adapter {
     this.log.debug(`Writing mode ${stateId} via ${path} with payload: ${this.formatUnknownForLog(body)}`);
     const { response } = await this.sendWriteRequest(stateId, { method: "POST", path, body });
     this.log.debug(`Write response for mode ${stateId}: ${this.formatUnknownForLog(response)}`);
-    await this.refreshSingleState(stateId);
+    try {
+      await this.refreshSingleState(stateId);
+    } catch (error) {
+      await this.keepUnverifiedValue(stateId, normalizedValue, error);
+      return;
+    }
     if (((_a = this.stateValueCache.get(stateId)) == null ? void 0 : _a.val) !== normalizedValue) {
       this.log.warn(`${stateId} was written, but the heat pump still reports another value.`);
     }
@@ -909,12 +917,51 @@ class NibeRestApi extends utils.Adapter {
       });
       return;
     }
-    const currentPoint = await this.refreshSingleState(stateId);
+    let currentPoint;
+    try {
+      currentPoint = await this.refreshSingleState(stateId);
+    } catch (error) {
+      const writtenValue = this.convertPointToStateValue({
+        title: "",
+        description: "",
+        metadata: descriptor.metadata,
+        datavalue: payload
+      });
+      await this.keepUnverifiedValue(stateId, writtenValue, error);
+      return;
+    }
     if (currentPoint && (payload.integerValue !== void 0 ? currentPoint.datavalue.integerValue !== payload.integerValue : currentPoint.datavalue.stringValue !== payload.stringValue)) {
       this.log.warn(
         `Point ${descriptor.pointId} was written, but the heat pump still reports another value. Check if write access is enabled for the local REST API.`
       );
     }
+  }
+  /**
+   * The heat pump accepted a value, but it could not be read back. Restoring the old value would be wrong, so the new
+   * one is kept and flagged until the next poll.
+   *
+   * @param stateId State that was written.
+   * @param value Value accepted by the heat pump.
+   * @param error Reason why reading back failed.
+   */
+  async keepUnverifiedValue(stateId, value, error) {
+    this.log.warn(`${stateId} was written, but could not be read back: ${error.message}`);
+    await this.setCachedState(stateId, { val: value, ack: true, q: NibeRestApi.QUALITY_NOT_CONNECTED });
+  }
+  /**
+   * Keeps the last value of a state, but flags it as no longer updated.
+   *
+   * @param stateId State to flag, ignored if it does not exist.
+   * @returns Whether the state was flagged now.
+   */
+  async flagOutdatedState(stateId) {
+    var _a;
+    const lastState = (_a = this.stateValueCache.get(stateId)) != null ? _a : await this.getStateAsync(stateId);
+    if (!lastState || lastState.q === NibeRestApi.QUALITY_NOT_CONNECTED) {
+      return false;
+    }
+    await this.setCachedState(stateId, { val: lastState.val, ack: true, q: NibeRestApi.QUALITY_NOT_CONNECTED });
+    return true;
   }
   async refreshSingleState(stateId) {
     var _a;

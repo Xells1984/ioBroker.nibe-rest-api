@@ -158,6 +158,9 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 - Eine unerwartete Antwort ohne Geräteliste wird als Fehler gemeldet und nicht mehr als erfolgreiche Verbindung
 - Ein Anzeigename mit Punkt am Ende hält die Abfrage nicht mehr an
 - Einstellungsseite: Leerzeichen im Anzeigenamen lassen sich eintippen, eine fehlgeschlagene Punktsuche wird als Fehler angezeigt
+- Ein geschriebener Wert bleibt stehen, wenn nur das Zurücklesen scheitert, vorher erschien der alte Wert
+- Alte Alarme und nicht mehr aktualisierte Datenpunkte werden mit einem Qualitätscode markiert
+- Einstellungsseite: Ein durch ein Firmware-Update geänderter Gerätename ändert den Ordner nicht mehr, das Intervall der Komplettabfrage lässt sich löschen und neu eintippen
 - Unbenutzte Funktionen entfernt, Anleitung um Aktualisierung und getestete Node.js-Versionen ergänzt
 
 ### 0.1.7 (01.01.2027)
