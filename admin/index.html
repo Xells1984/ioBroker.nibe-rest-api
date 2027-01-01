@@ -11,7 +11,9 @@
         <script>
             window.showAdminBootstrapError = function (message) {
                 const root = document.getElementById("root");
-                if (!root) {
+                // Do not replace a working page (and unsaved settings) because of a later, often harmless message
+                if (!root || root.childElementCount) {
+                    console.error(message);
                     return;
                 }
                 const pre = document.createElement("pre");
@@ -59,7 +61,7 @@
 
             document.head.appendChild(script);
         </script>
-      <script type="module" crossorigin src="./assets/index-zxyyf57G.js"></script>
+      <script type="module" crossorigin src="./assets/index-DLFj65eY.js"></script>
       <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-Dl_DZoUm.js">
       <link rel="modulepreload" crossorigin href="./assets/adapter-react-BWUEQM5u.js">
       <link rel="modulepreload" crossorigin href="./assets/react-vendor-Cq3i6yxA.js">

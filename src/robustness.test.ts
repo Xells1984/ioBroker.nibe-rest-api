@@ -273,6 +273,37 @@ describe("robustness", () => {
         expect(adapter.states.get("info.connection")).to.include({ val: false });
     });
 
+    it("does not report a lost connection if only a single point fails", async () => {
+        adapter.config.customPollIntervals = [{ id: "fast", intervalSeconds: 60 }];
+        adapter.config.customPointPolls = [1, 3].map(pointId => ({
+            deviceId: "S1",
+            pointId,
+            intervalProfileId: "fast",
+        }));
+        hook = options => {
+            if (options.path.endsWith("/points/1")) {
+                throw Object.assign(new Error("HTTP 500"), { isConnectionError: true, statusCode: 500 });
+            }
+        };
+        await adapter.runCustomPointPolls();
+        expect(calls).to.have.length(2);
+        expect(adapter.states.get("info.connection")).to.include({ val: true });
+    });
+
+    it("handles many points quickly", async () => {
+        const count = 1000;
+        points = Object.fromEntries(Array.from({ length: count }, (_, i) => [i + 1, point(`P${i}`, i)]));
+        adapter.config.discoveredPointCatalog = Array.from({ length: count }, (_, i) => ({
+            deviceId: "S1",
+            deviceName: "S1",
+            pointId: i + 1,
+            enabled: true,
+        }));
+        const startedAt = performance.now();
+        await adapter.pollApi();
+        expect(performance.now() - startedAt).to.be.lessThan(1000);
+    });
+
     it("releases the write lock if the request was rejected with a client error", async () => {
         adapter.config.writeLockInterval = 120;
         hook = options => {

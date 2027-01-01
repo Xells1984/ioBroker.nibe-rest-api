@@ -348,7 +348,8 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
         }));
 
         return {
-            baseUrl: settings.baseUrl || "",
+            // The adapter only supports https
+            baseUrl: String(settings.baseUrl || "").replace(/^http:/i, "https:"),
             username: settings.username || "",
             password: settings.password || "",
             basicAuth: settings.basicAuth || "",
@@ -830,8 +831,10 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                 throw new Error(I18n.t("No points discovered yet"));
             }
 
+            // Use the current settings, they may have been changed while the discovery was running.
+            const currentCatalog = this.getNative().discoveredPointCatalog || [];
             const previousAssignments = new Map(
-                (native.discoveredPointCatalog || []).map(entry => [
+                currentCatalog.map(entry => [
                     getPointKey(entry),
                     {
                         enabled: entry.enabled !== false,
@@ -853,7 +856,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             // Keep enabled points that are missing in the response. Otherwise an incomplete response would delete
             // their data points including the recording settings when saving.
             const receivedKeys = new Set(catalog.map(entry => getPointKey(entry)));
-            const missingEntries = (native.discoveredPointCatalog || []).filter(
+            const missingEntries = currentCatalog.filter(
                 entry => entry.enabled !== false && !receivedKeys.has(getPointKey(entry)),
             );
 

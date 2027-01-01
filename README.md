@@ -148,6 +148,13 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.6 (2027-01-01)
+
+- A single failing point no longer reports the connection as lost
+- Settings page: changes made while the discovery is running are kept
+- Settings page: harmless browser messages no longer replace the page and unsaved settings
+- Settings page: old `http://` addresses are converted to `https://`
+
 ### 0.1.5 (2027-01-01)
 
 - The Modbus register is shown in the description of each data point, the settings page links to the official NIBE list
