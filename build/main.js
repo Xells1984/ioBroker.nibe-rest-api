@@ -682,7 +682,7 @@ class NibeRestApi extends utils.Adapter {
         read: true,
         write: point.metadata.isWritable,
         unit: this.normalizePointUnit(point.metadata.shortUnit || point.metadata.unit) || void 0,
-        desc: this.buildPointDescription(point.description, pointId),
+        desc: this.buildPointDescription(point, pointId),
         native: {
           pointId,
           deviceId,
@@ -1358,10 +1358,15 @@ class NibeRestApi extends utils.Adapter {
   normalizeTitleForStateId(title) {
     return title.normalize("NFKD").replace(INVISIBLE_WORD_JOINERS, "").replace(COMBINING_MARKS, "").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
   }
-  buildPointDescription(description, pointId) {
-    const trimmedDescription = description.trim();
-    return trimmedDescription ? `${trimmedDescription}
-Point ID: ${pointId}` : `Point ID: ${pointId}`;
+  buildPointDescription(point, pointId) {
+    var _a;
+    const lines = [point.description.trim(), `Point ID: ${pointId}`];
+    const { modbusRegisterID, modbusRegisterType } = point.metadata;
+    const registerType = (_a = /INPUT|HOLDING/.exec(modbusRegisterType)) == null ? void 0 : _a[0].toLowerCase();
+    if (registerType && modbusRegisterID >= 0) {
+      lines.push(`Modbus register: ${modbusRegisterID} (${registerType})`);
+    }
+    return lines.filter(Boolean).join("\n");
   }
   getCustomPointPollSchedules() {
     var _a;

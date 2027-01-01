@@ -1,7 +1,7 @@
 {
   "name": "iobroker.nibe-rest-api",
-  "version": "0.1.4",
-  "description": "Read and write datapoints of your Nibe Heatpump via REST API (integrated from Firmware 4.6.4). Developed with my Nibe S1155.",
+  "version": "0.1.5",
+  "description": "Read and write data points of NIBE S-series heat pumps via the local REST API, without cloud (firmware 4.6.4 or newer).",
   "author": {
     "name": "Maximilian Kramer",
     "email": "maxi_kramer@web.de"
@@ -16,10 +16,11 @@
   "license": "MIT",
   "keywords": [
     "ioBroker",
-    "Nibe",
+    "NIBE",
+    "S-series",
     "S1155",
-    "iot",
-    "heatpump"
+    "S1255",
+    "heat pump"
   ],
   "repository": {
     "type": "git",

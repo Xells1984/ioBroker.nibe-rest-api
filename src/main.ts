@@ -942,7 +942,7 @@ export class NibeRestApi extends utils.Adapter {
                 read: true,
                 write: point.metadata.isWritable,
                 unit: this.normalizePointUnit(point.metadata.shortUnit || point.metadata.unit) || undefined,
-                desc: this.buildPointDescription(point.description, pointId),
+                desc: this.buildPointDescription(point, pointId),
                 native: {
                     pointId,
                     deviceId,
@@ -1791,9 +1791,16 @@ export class NibeRestApi extends utils.Adapter {
             .replace(/^_+|_+$/g, "");
     }
 
-    private buildPointDescription(description: string, pointId: number): string {
-        const trimmedDescription = description.trim();
-        return trimmedDescription ? `${trimmedDescription}\nPoint ID: ${pointId}` : `Point ID: ${pointId}`;
+    private buildPointDescription(point: PointValue, pointId: number): string {
+        const lines = [point.description.trim(), `Point ID: ${pointId}`];
+
+        // The Modbus register allows looking up the point in the Modbus documentation of the manufacturer.
+        const { modbusRegisterID, modbusRegisterType } = point.metadata;
+        const registerType = /INPUT|HOLDING/.exec(modbusRegisterType)?.[0].toLowerCase();
+        if (registerType && modbusRegisterID >= 0) {
+            lines.push(`Modbus register: ${modbusRegisterID} (${registerType})`);
+        }
+        return lines.filter(Boolean).join("\n");
     }
 
     private getCustomPointPollSchedules(): CustomPointPollScheduleEntry[] {

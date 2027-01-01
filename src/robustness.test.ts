@@ -198,6 +198,22 @@ describe("robustness", () => {
         );
     });
 
+    it("adds the Modbus register to the description", () => {
+        const described = adapter.normalizePointValue(
+            {
+                ...point("Outdoor", 55),
+                description: "Outdoor sensor",
+                metadata: { variableType: "integer", modbusRegisterID: 1, modbusRegisterType: "MODBUS_INPUT_REGISTER" },
+            },
+            4,
+        );
+        expect(adapter.buildPointDescription(described, 4)).to.equal(
+            "Outdoor sensor\nPoint ID: 4\nModbus register: 1 (input)",
+        );
+        described.metadata.modbusRegisterType = "";
+        expect(adapter.buildPointDescription(described, 4)).to.equal("Outdoor sensor\nPoint ID: 4");
+    });
+
     it("limits very long poll intervals", () => {
         const delays: number[] = [];
         adapter.setTimeout = (_callback: unknown, ms: number) => delays.push(ms);

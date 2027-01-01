@@ -10,7 +10,7 @@ This is a fork of [maxik690/ioBroker.nibe-rest-api](https://github.com/maxik690/
 
 ## Requirements
 
-- NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155.
+- NIBE S-series with firmware 4.6.4 or newer. The original was developed with a S1155. Reading is also confirmed with a S1255-6.
 - Node.js 20, js-controller 6.0.11 and admin 7.6.20 or newer
 
 ## Installation
@@ -82,6 +82,18 @@ Writable values from the NIBE API are exposed as writable ioBroker states. Writi
 
 `<serial>` is replaced by the display name of the device, if one is configured. If several points have the same title, the point ID is appended.
 
+### Meaning of the data points
+
+We are not aware of a dedicated list of all REST data points published by NIBE. However, the API itself provides title, unit and limits, and for some points also a description. The available points depend on model, accessories and firmware.
+
+Almost every point belongs to a Modbus register. It is shown in the description of the data point, e.g. `Modbus register: 1 (input)`, and can be looked up in the Modbus documentation of NIBE:
+
+- [Technical information Modbus S-series (PDF)](https://headless.nibe.eu/download/18.470e436e196f70c9e6dd06/1749631945847/Technical%20information%20Modbus%20S-Series.pdf) with the most important registers
+- Complete list of your system: insert a USB memory into the heat pump, open menu 7.5.9 and select "Export all registers". You get a CSV file.
+- [Firmware changes (PDF)](https://www.nibe.eu/webdav/files/myuplink_changelog/nibe-n.pdf)
+
+**Attention:** Point ID and Modbus register are different numbers. The outdoor temperature (BT1), for example, has the point ID 4, but the Modbus register 1. Input and holding registers are counted separately. Modbus does not have to be enabled for this.
+
 ## Writing values
 
 - Numeric points only accept numbers within the limits reported by the heat pump. Empty values and booleans are rejected.
@@ -131,6 +143,11 @@ This project was developed with the support of artificial intelligence. The orig
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### 0.1.5 (2027-01-01)
+
+- The Modbus register is shown in the description of each data point
+- New description of the adapter, documentation about the meaning of the data points
+
 ### 0.1.4 (2027-01-01)
 
 - New icon without the NIBE logo
