@@ -1986,8 +1986,9 @@ export class NibeRestApi extends utils.Adapter {
             }
 
             return {
-                title: this.readString(candidate.title) ?? `Point ${pointId}`,
-                description: this.readString(candidate.description) ?? "",
+                // NIBE uses soft hyphens in long words. They are invisible, but searching for the word would fail.
+                title: this.readString(candidate.title)?.replace(INVISIBLE_WORD_JOINERS, "") ?? `Point ${pointId}`,
+                description: this.readString(candidate.description)?.replace(INVISIBLE_WORD_JOINERS, "") ?? "",
                 metadata: this.correctMetadata(pointId, metadata),
                 datavalue,
             };

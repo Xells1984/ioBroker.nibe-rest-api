@@ -208,6 +208,21 @@ function normalizeIntervalProfiles(rows?: IntervalProfile[]): IntervalProfile[] 
         });
 }
 
+/**
+ * Makes texts comparable for the search. NIBE uses invisible soft hyphens in long words, lists saved by older versions
+ * still contain them.
+ *
+ * @param text Text of a point or search input.
+ * @returns Lower case text without invisible characters and accents.
+ */
+function normalizeSearchText(text: string): string {
+    return text
+        .normalize("NFKD")
+        .replace(/[\p{Cf}\p{M}]/gu, "")
+        .toLowerCase()
+        .replace(/ß/g, "ss");
+}
+
 function getPointKey(point: Pick<DiscoveredPoint, "deviceId" | "pointId">): string {
     return `${String(point.deviceId || "")}:${Number(point.pointId || 0)}`;
 }
@@ -649,7 +664,7 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
 
     private getFilteredDiscoveredEntries(): DiscoveredPoint[] {
         const native = this.getNative();
-        const search = this.state.searchDebounced.trim().toLowerCase();
+        const searchWords = normalizeSearchText(this.state.searchDebounced).split(/\s+/).filter(Boolean);
 
         return (native.discoveredPointCatalog || []).filter(entry => {
             if (this.state.deviceIdFilter && String(entry.deviceId || "") !== this.state.deviceIdFilter) {
@@ -677,22 +692,23 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
             ) {
                 return false;
             }
-            if (!search) {
+            if (!searchWords.length) {
                 return true;
             }
 
-            return [
-                entry.deviceName,
-                entry.deviceId,
-                entry.pointId,
-                entry.title,
-                entry.unit,
-                formatCurrentValue(entry.currentValue),
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase()
-                .includes(search);
+            const text = normalizeSearchText(
+                [
+                    entry.deviceName,
+                    entry.deviceId,
+                    entry.pointId,
+                    entry.title,
+                    entry.unit,
+                    formatCurrentValue(entry.currentValue),
+                ]
+                    .filter(Boolean)
+                    .join(" "),
+            );
+            return searchWords.every(word => text.includes(word));
         });
     }
 
@@ -1646,7 +1662,9 @@ export default class App extends GenericApp<GenericAppProps, AppState> {
                                             colSpan={native.restrictWrites ? 9 : 8}
                                             sx={{ py: 3, color: "text.secondary", textAlign: "center" }}
                                         >
-                                            {I18n.t("No points discovered yet")}
+                                            {native.discoveredPointCatalog?.length
+                                                ? I18n.t("No matching points. Check the search and the filters.")
+                                                : I18n.t("No points discovered yet")}
                                         </TableCell>
                                     </TableRow>
                                 )}

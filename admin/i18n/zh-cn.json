@@ -91,5 +91,6 @@
     "Only allow writing to released points": "仅允许写入已授权的数据点",
     "Protection against unwanted changes by scripts or visualizations. Release the required points in the column \"Write release\" of the list below.": "防止脚本或可视化界面造成意外更改。请在下方列表的“写入授权”列中授权所需的数据点。",
     "Also release aid mode and smart mode": "同时授权应急模式和智能模式",
-    "Write release": "写入授权"
+    "Write release": "写入授权",
+    "No matching points. Check the search and the filters.": "没有匹配的数据点。请检查搜索和筛选条件。"
 }

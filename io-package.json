@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "nibe-rest-api",
-        "version": "0.1.11",
+        "version": "0.1.12",
         "news": {
+            "0.1.12": {
+                "en": "The search in the settings finds all points again",
+                "de": "Die Suche in den Einstellungen findet wieder alle Punkte",
+                "ru": "Поиск в настройках снова находит все точки",
+                "pt": "A procura nas definições volta a encontrar todos os pontos",
+                "nl": "Zoeken in de instellingen vindt weer alle punten",
+                "fr": "La recherche dans les paramètres trouve à nouveau tous les points",
+                "it": "La ricerca nelle impostazioni trova di nuovo tutti i punti",
+                "es": "La búsqueda en los ajustes vuelve a encontrar todos los puntos",
+                "pl": "Wyszukiwanie w ustawieniach znowu znajduje wszystkie punkty",
+                "uk": "Пошук у налаштуваннях знову знаходить усі точки",
+                "zh-cn": "设置中的搜索可以重新找到所有数据点"
+            },
             "0.1.11": {
                 "en": "New option to allow writing only to released points, serial numbers are shortened in the log",
                 "de": "Neue Option: Schreiben nur für freigegebene Punkte, Seriennummern werden im Log gekürzt",

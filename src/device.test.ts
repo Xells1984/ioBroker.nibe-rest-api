@@ -78,6 +78,20 @@ describe("values of real heat pumps", () => {
         expect(writable("Counter")).to.deep.include({ val: 65535, q: 0 });
     });
 
+    it("removes invisible hyphens from titles without changing the path", async () => {
+        points[3706].title = "Ven\u00ADti\u00ADlation";
+        adapter.pointStateIndex.clear();
+        const objects = new Map<string, any>();
+        adapter.extendObjectAsync = (id: string, object: any): Promise<void> => {
+            objects.set(id, object);
+            return Promise.resolve();
+        };
+        await adapter.pollApi();
+        expect(objects.get("devices.S1.points.writable.Ventilation").common.name).to.equal("Ventilation");
+        const catalog = await adapter.buildDiscoveredPointCatalog({ ...adapter.config, deviceIds: "" });
+        expect(catalog.find((entry: any) => entry.pointId === 3706).title).to.equal("Ventilation");
+    });
+
     it("converts times and dates", async () => {
         expect(writable("Time").val).to.equal("01:30");
         expect(readOnly("Date").val).to.equal("2026-12-02");
