@@ -178,7 +178,7 @@ This project was developed with the support of artificial intelligence. The orig
     ### **WORK IN PROGRESS**
 -->
 
-### 0.1.12 (work in progress)
+### 0.1.12 (2027-01-02)
 
 - The search in the settings finds all points again: NIBE uses invisible hyphens in long words, so e.g. `Venti` was not found
 - The search also finds several words in any order and ignores accents

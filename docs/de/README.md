@@ -170,7 +170,7 @@ Dieses Projekt wurde mit Unterstützung künstlicher Intelligenz entwickelt. Das
 
 ## Änderungsverlauf
 
-### 0.1.12 (in Arbeit)
+### 0.1.12 (02.01.2027)
 
 - Die Suche in den Einstellungen findet wieder alle Punkte: NIBE verwendet in langen Wörtern unsichtbare Trennzeichen, deshalb wurde z. B. `Venti` nicht gefunden
 - Die Suche findet auch mehrere Wörter in beliebiger Reihenfolge und ignoriert Akzente
